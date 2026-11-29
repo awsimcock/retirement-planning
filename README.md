@@ -36,6 +36,26 @@ Nothing you type or import leaves your browser. There is no server, no tracking 
 
 Start with "Spending you can sustain": if it's at or above what you entered, the plan works under these assumptions.
 
+## How inflation is handled
+
+One inflation rate (default 2.5%, under "Economic assumptions") runs through the whole calculator. Every result is shown in today's dollars unless it says "nominal."
+
+**What grows with inflation**
+
+- **Spending:** you enter it in today's dollars, and it grows with inflation every year so its buying power stays the same.
+- **Social Security:** after you claim, it rises each year by a cost-of-living raise equal to the inflation rate. The actual raises through December 2026 (3.6%) are used first. Before age 62, earnings are adjusted by national wage growth instead (default 3.5%), as SSA does, so higher wage growth means a higher starting benefit.
+- **Extra savings and other income:** the extra yearly savings are in today's dollars and grow with inflation. Other income does too, if "Rises with inflation" is ticked.
+
+**What doesn't keep up**
+
+- **WRS pension:** the benefit is set in dollars from your pay when you leave. After that it grows only by the WRS annual adjustment you enter (default 1%), not by inflation. At 2.5% inflation it loses about 1.5% of its buying power each year, which is why the WRS bars shrink in the income chart. Waiting to start it after you stop working costs buying power too; the "When to start WRS" table shows that tradeoff.
+- **Salary:** the raise % is a plain dollar increase. A 3% raise against 2.5% inflation is only about 0.5% more buying power a year.
+- **Investment returns:** the rates you enter are before inflation. A 5% return at 2.5% inflation grows buying power by roughly 2.5%.
+
+**What it doesn't do**
+
+Inflation is one fixed rate for every year, with no high-inflation stretches. A few years like 2021–2023 early in retirement would hurt the WRS pension more than the averages suggest. To stress-test a plan, set inflation to 3.5% or 4% and see whether "Spending you can sustain" still clears your target.
+
 ## Rules and assumptions
 
 The calculator applies published WRS rules ([ET-4107](https://etf.wi.gov/publications/et4107), [ET-4117](https://etf.wi.gov/publications/et4117), [ET-8901](https://etf.wi.gov/publications/et8901)) and Social Security rules and figures ([SSA wage index](https://www.ssa.gov/oact/cola/AWI.html), [2027 COLA fact sheet](https://www.ssa.gov/cola/factsheets/2027.html)). The full list of rules applied, and every assumption and simplification, is in the "How it's calculated" section at the bottom of the page.
