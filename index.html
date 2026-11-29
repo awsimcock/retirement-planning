@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>WRS Couple Retirement Calculator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@600;800&family=Red+Hat+Text:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a careful household planning instrument — plain, exact, every assumption visible
+   IDEA: two ETF benefit statements laid side by side on one worksheet
+   PICTURE: live stacked after-tax income by year, each person's pension and SS in its own colour
+   COLOUR and TYPE: navy field; seven validated series hues; Red Hat Display 800 + Red Hat Text
+   LAYOUT: person tabs + inputs left, sticky results right; under 900px title → results → inputs */
+:root{color-scheme:dark;--bg:#0b1433;--panel:#111c45;--panel2:#16235a;--line:#26336e;--ink:#eef1ff;--mute:#aab4dc;--acc:#4fc1c6;--warn:#f7e463;--bad:#ff6b4a;
+--wa:#2aa7ad;--wb:#3b7dd8;--sa:#b8960c;--sb:#d9579b;--pay:#4c9a3f;--wd:#8f6ff0;--oth:#e0702e}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Red Hat Text",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.kv{font-family:"Red Hat Display",system-ui,sans-serif}
+h1{font-size:clamp(30px,4.4vw,46px);line-height:1.05;margin:0 0 10px;font-weight:800;text-wrap:balance;max-width:22ch}
+h2{font-size:20px;margin:0 0 10px;font-weight:800}
+h3{font-size:16px;margin:18px 0 6px}
+.band{padding:clamp(22px,3.5vw,48px) max(4vw,16px)}
+header p{color:var(--mute);margin:0;max-width:70ch}
+.wrap{max-width:1400px;margin:0 auto}
+.grid{display:grid;grid-template-columns:minmax(0,430px) minmax(0,1fr);gap:24px;align-items:start}
+@media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}#res{order:-1}}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:6px;margin-bottom:12px;position:sticky;top:8px;z-index:5}
+.tabs button{background:transparent;color:var(--ink);border:0;font:700 16px "Red Hat Display",sans-serif;border-radius:8px;min-height:44px;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tabs button[aria-selected=true]{background:var(--acc);color:var(--bg)}
+details.sec{background:var(--panel);border:1px solid var(--line);border-radius:12px;margin-bottom:12px}
+details.sec>summary{cursor:pointer;padding:14px 16px;font:700 17px "Red Hat Display",sans-serif;list-style:none;display:flex;justify-content:space-between;gap:8px}
+details.sec>summary::after{content:"+";color:var(--acc)}details.sec[open]>summary::after{content:"–"}
+.body{padding:0 16px 16px}
+.row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 12px}
+.row.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+label{display:block;font-size:13px;color:var(--mute)}
+label>span{display:block;margin-bottom:3px}
+input,select,textarea{width:100%;font:16px "Red Hat Text",sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px 10px;min-height:44px}
+textarea{min-height:110px;font-size:14px;font-family:ui-monospace,Menlo,monospace}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+input[type=checkbox]{width:22px;min-height:22px;height:22px;accent-color:var(--acc);margin:0}
+.chk{display:flex;gap:10px;align-items:center;font-size:15px;color:var(--ink);min-height:44px}
+.hint{font-size:13px;color:var(--mute);margin:8px 0 0}
+button{font:600 15px "Red Hat Text",sans-serif;color:var(--bg);background:var(--acc);border:0;border-radius:8px;padding:10px 14px;min-height:44px;cursor:pointer}
+button.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.drop{border:1.5px dashed var(--line);border-radius:10px;padding:14px;text-align:center;color:var(--mute);margin-bottom:10px}
+.drop.on{border-color:var(--acc);color:var(--ink)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th{color:var(--mute);font-weight:500;font-size:13px}
+th:first-child,td:first-child{text-align:left}
+.salT input[type=number]{min-height:38px;padding:6px 8px;font-size:15px;text-align:right}
+.salT td{padding:4px}.salT .m{width:62px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:14px}.kpis.k3{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(max-width:1150px){.kpis,.kpis.k3{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.kpi{background:var(--panel2);border-radius:10px;padding:12px 14px;border-top:3px solid var(--c)}
+.kpi b{display:block;font-size:13px;color:var(--mute);font-weight:500}
+.kv{font-size:clamp(22px,2.4vw,30px);font-weight:800;line-height:1.1;white-space:nowrap}
+.kv .u{font-size:.55em;font-weight:600;color:var(--mute);margin-left:2px}
+.kpi small{color:var(--mute);font-size:13px;display:block}
+.tl{display:grid;gap:4px;font-size:14px;color:var(--mute);margin:0 0 12px}
+.tl strong{color:var(--ink)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--mute);margin:4px 0 6px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:6px}
+.legend i.ln{height:0;border-top:2px dashed var(--ink);border-radius:0;vertical-align:3px}
+.fig{position:relative;min-height:300px}.fig.sm{min-height:200px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.grid-l{stroke:var(--line);stroke-width:1}.tk{fill:var(--mute);font-size:12px}
+.tip{position:absolute;pointer-events:none;background:#050a1f;border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:13px;line-height:1.45;white-space:nowrap;display:none;z-index:3}
+.tip span{color:var(--mute)}
+.warns{list-style:none;padding:0;margin:12px 0 0}
+.warns li{border-left:3px solid var(--warn);padding:6px 10px;background:var(--panel2);border-radius:0 8px 8px 0;margin-bottom:6px;font-size:14px}
+.warns li.bad{border-color:var(--bad)}
+.stackp{display:grid;gap:14px;margin-top:14px}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+@media(max-width:760px){.two{grid-template-columns:minmax(0,1fr)}.row.three{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.calc td{white-space:normal}.calc td:not(:first-child){white-space:nowrap;font-variant-numeric:tabular-nums}
+.note{font-size:13px;color:var(--mute)}
+.sample{display:inline-block;font-size:12px;color:var(--bg);background:var(--warn);border-radius:20px;padding:1px 9px;margin-left:6px;vertical-align:1px}
+.mx td,.mx th{text-align:center}.mx td:first-child,.mx th:first-child{text-align:left}
+.mx td.cur{outline:2px solid var(--acc);outline-offset:-2px;font-weight:700}
+.mx td.lo{color:var(--bad)}
+tr.hl td{background:var(--panel2)}
+.pos{color:var(--acc)}.neg{color:var(--bad)}
+footer{color:var(--mute);font-size:14px}footer ul{padding-left:20px;margin:0 0 8px;max-width:110ch}footer li{margin-bottom:4px}footer h3{color:var(--ink)}footer a{color:var(--acc)}
+[hidden]{display:none!important}
+</style></head><body>
+<header class="band wrap">
+<h1>Plan retirement, alone or together: WRS, Social Security and savings</h1>
+<p>Plan for yourself, or add a spouse or partner. Each person has their own salary by year, stop date, WRS start date and Social Security claim age. WRS uses ETF's actual early-age reduction and annuity-option factors. Social Security includes spousal and survivor benefits. Everything runs in your browser, and nothing you enter or import is sent anywhere.</p>
+</header>
+<main class="band wrap" style="padding-top:0"><div class="grid">
+<aside id="inp">
+<label class="chk" style="background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:0 14px;margin-bottom:12px"><input type="checkbox" data-k="two"> Include a spouse or partner</label>
+<div class="tabs" role="tablist" id="tabs"><button type="button" role="tab" id="tab-a" aria-selected="true"></button><button type="button" role="tab" id="tab-b" aria-selected="false"></button></div>
+<div id="pa"></div><div id="pb" hidden></div>
+
+<details class="sec" open><summary>Household savings and spending</summary><div class="body">
+<div class="row">
+<label><span>Savings now, all accounts ($)</span><input type="number" data-k="bal"></label>
+<label><span>Extra saved per year while either works (today's $)</span><input type="number" data-k="contrib"></label>
+<label><span>Return while working (%)</span><input type="number" step="0.1" data-k="rW"></label>
+<label><span>Return in retirement (%)</span><input type="number" step="0.1" data-k="rR"></label>
+<label><span>Retirement spending, after tax (today's $/yr)</span><input type="number" data-k="spend"></label>
+<label class="twoOnly"><span>After one of you dies (% of that)</span><input type="number" data-k="survSpend"></label>
+<label><span>Tax on pensions, SS, withdrawals (%)</span><input type="number" step="0.5" data-k="tax"></label>
+<label><span>Tax on a paycheck, incl. FICA (%)</span><input type="number" step="0.5" data-k="wageTax"></label>
+</div>
+<p class="hint">Spending starts when the first person stops working. With two people, a paycheck from whoever is still working counts toward it, after tax and after that person's savings.</p>
+<h3>Other income</h3>
+<div class="row three">
+<label><span>$/yr, today's $</span><input type="number" data-k="othAmt"></label>
+<label><span>From year</span><input type="number" data-k="othY"></label>
+<label><span>To year (0 = always)</span><input type="number" data-k="othEnd"></label>
+</div>
+<label class="chk"><input type="checkbox" data-k="othInf"> Rises with inflation</label>
+</div></details>
+
+<details class="sec"><summary>Economic assumptions</summary><div class="body">
+<div class="row">
+<label><span>Inflation / SS COLA (%)</span><input type="number" step="0.1" data-k="infl"></label>
+<label><span>National wage growth (%)</span><input type="number" step="0.1" data-k="wage"></label>
+<label><span>WRS annual adjustment (%)</span><input type="number" step="0.1" data-k="adj"></label>
+<label><span>First year of salary tables</span><input type="number" data-k="startYear"></label>
+</div>
+<label class="chk"><input type="checkbox" data-k="hair"> Model a Social Security trust fund shortfall</label>
+<div class="row"><label><span>Starting year</span><input type="number" data-k="hairY"></label><label><span>% of benefits paid</span><input type="number" data-k="hairP"></label></div>
+<p class="hint">The 2026 Trustees Report projects the retirement (OASI) fund runs short in late 2032, paying about 78% after that unless Congress acts. WRS Core adjustments aren't guaranteed.</p>
+</div></details>
+
+<details class="sec"><summary>Save and share</summary><div class="body">
+<p class="hint" style="margin-top:0">Your inputs are kept in this browser only. Anyone else who opens the link sees the sample numbers. A scenario copied from the single-person calculator can be pasted here too; it loads as the first person.</p>
+<div class="btns"><button type="button" id="cpy">Copy our scenario</button><button type="button" class="ghost" id="ld">Load pasted scenario</button><button type="button" class="ghost" id="rst">Reset to sample</button></div>
+<textarea id="io" style="margin-top:10px;min-height:90px" placeholder="Paste a copied scenario here, then press Load" aria-label="Scenario text"></textarea>
+<p class="hint" id="ioMsg"></p>
+</div></details>
+</aside>
+
+<section id="res" aria-live="polite">
+<div class="panel">
+<div class="tl" id="tl"></div>
+<div class="kpis" id="kpis"></div>
+<h2>Household income after tax, today's dollars</h2>
+<div class="legend" id="leg"></div>
+<div class="fig" id="f1"><svg role="img" aria-label="Stacked bars of after-tax household income by source for each retirement year"></svg><div class="tip"></div></div>
+<h2 style="margin-top:18px">Savings balance, today's dollars</h2>
+<div class="fig sm" id="f2"><svg role="img" aria-label="Line of household savings balance by year"></svg><div class="tip"></div></div>
+<ul class="warns" id="warns"></ul>
+</div>
+<div class="stackp">
+<div class="panel"><h2>Who stops when: spending you can sustain</h2><div class="scroll"><table class="mx" id="mxStop"></table></div><p class="note">After-tax $/yr you could spend in today's dollars, keeping savings above zero to the last plan-to age. Each cell moves the two last-work years; WRS and SS start ages stay as entered unless a pension would start before that person stops. Outlined cell = your current plan.</p></div>
+<div class="panel"><h2>Salary impacts</h2><div class="scroll"><table id="salImp"></table></div><p class="note">Change from your current plan. Pension and SS are monthly in today's dollars when each starts; sustainable spending is household, after tax.</p></div>
+<div class="panel" id="optP"><h2>WRS payment options</h2><div id="optT"></div><p class="note">ETF option factors (ET-4107) by the member's and spouse's ages when the annuity starts. A 75% or 100% option pops back up to the life amount if the spouse dies within 5 years. 60/180-payment options continue to the spouse only for the rest of the guarantee.</p></div>
+<div class="panel"><h2>Social Security claim ages: savings left at the end</h2><div class="scroll"><table class="mx" id="mxClaim"></table></div><p class="note">Today's dollars at the last plan-to age. Spousal and survivor benefits included, so the higher earner waiting often helps the survivor.</p></div>
+<div class="two"><div class="panel"><h2>WRS formula</h2><table class="calc" id="wrsT"></table></div><div class="panel"><h2>Social Security</h2><table class="calc" id="ssT"></table></div></div>
+<details class="sec" style="margin:0"><summary>Year-by-year detail</summary><div class="body"><div class="scroll"><table id="yrT"></table></div><p class="note">Today's dollars, before tax except the paycheck column (take-home after savings).</p></div></details>
+</div>
+</section>
+</div></main>
+
+<footer class="band wrap">
+<h2>How it's calculated</h2>
+<h3>WRS rules applied</h3>
+<ul>
+<li>Final average earnings: the three highest years of WRS earnings (not necessarily consecutive) ÷ service in those years ÷ 12.</li>
+<li>Multipliers: General and teacher 1.765% for service before 2000 and 1.6% after; Protective with Social Security 2.165% and 2.0%. The benefit is capped at 70% of final average earnings (65% for protective).</li>
+<li>Early-age reduction: 0.4% a month before 57, then 0.4% less 0.001111% per month of service for each month before 65. Normal age is 65, or 57 with 30 years (54, or 53 with 25, for protective). This matches every cell of ETF's chart and handles partial years.</li>
+<li>Earliest start is 55 (50 for protective), and never before the month after you leave WRS work.</li>
+<li>Money purchase uses ETF's published age factors. ETF pays the higher of formula or money purchase, then applies the payment-option factor from ET-4107's tables for both ages.</li>
+<li>Survivor rules: 75% and 100% options pay the spouse 75% or 100% and pop back up to the life amount if the spouse dies within 5 years. Reduced 25% drops by a quarter at the first death. The 60- and 180-payment guarantees pay only for the rest of the guarantee.</li>
+<li>Vesting: anyone first employed on or after July 1, 2011 needs 5 years of service.</li>
+</ul>
+<h3>Social Security rules applied</h3>
+<ul>
+<li>Benefit amount: covered earnings are capped at each year's taxable maximum and indexed to the national average wage two years before age 62. The top 35 years give the AIME, and the 90/32/15% formula uses that year's bend points. PIA is rounded down to the dime and the benefit down to the dollar.</li>
+<li>Credits: 40 credits are needed for a retirement benefit, using each year's published earnings per credit.</li>
+<li>Age rules: you reach an age the day before your birthday and must be 62 for the whole month (born on the 1st or 2nd starts a month sooner). Full retirement age comes from your birth year, with January 1 birthdays counted in the year before.</li>
+<li>Claim-age adjustments: early claiming is reduced 5/9% a month for the first 36 months and 5/12% after that. Delayed credits add 8% a year up to 70. COLAs apply from the year you turn 62.</li>
+<li>Working after you claim: earnings from that year on raise the benefit by automatic recomputation the following January.</li>
+<li>Spousal benefit: up to half the other person's PIA minus your own, once you have both filed. It is reduced 25/36% a month for 36 months early, then 5/12%, and gets no delayed credits.</li>
+<li>Survivor benefit: the larger of your own or the deceased's benefit, at least 82.5% of their PIA, including any delayed credits they earned. It is reduced up to 28.5% before survivor full retirement age, using SSA's separate survivor age table.</li>
+<li>WEP and GPO were repealed in 2025, so no offset is applied for a WRS pension.</li>
+<li>Published figures used: the actual wage index through 2025 ($72,800.33), taxable maximums through 2027 ($192,300), and COLAs through December 2026 (3.6%). Later taxable maximums follow SSA's statutory formula.</li>
+</ul>
+<h3>Assumptions and simplifications</h3>
+<ul>
+<li>Future values: wage growth, inflation (also the future COLA), WRS annuity adjustments and investment returns are fixed rates you enter. Real WRS Core adjustments vary each year and can be reversed down to the original amount, and markets go up and down.</li>
+<li>WRS service: service is months worked ÷ 12, which assumes full-time work. Past best-year earnings are assumed to be full years. Teacher fiscal years are treated as calendar years.</li>
+<li>WRS vesting: people first employed before July 1, 2011 are treated as vested.</li>
+<li>WRS categories: Executive/elected and Protective without Social Security aren't offered.</li>
+<li>WRS not modeled: Variable Trust Fund, accelerated payment option, lump sum for very small annuities, and sick leave conversion credits (worth checking for state and UW employees).</li>
+<li>Option-factor ages: these are interpolated between ETF's printed ages. Outside member ages 50–70 or spouse 45–65, the nearest printed factor is used with a warning.</li>
+<li>Annual timing: annuity adjustments and COLAs apply once a year. Delayed credits are counted at once rather than the following January.</li>
+<li>Social Security not modeled: the earnings test for claiming early while working (flagged when it applies), children's and divorced-spouse benefits, and the family maximum. A survivor is assumed to switch to the survivor benefit when they claim, or the year after the death if later; the strategy of taking one benefit first and switching to the other later isn't modeled.</li>
+<li>Taxes: one flat tax rate for pensions, Social Security and withdrawals, and one for paychecks including FICA. There are no brackets, no Social Security taxability formula, no Wisconsin exemptions, no required minimum distributions and no Roth versus pre-tax split. Medicare premiums aren't included.</li>
+<li>Household: each person lives through December 31 of their plan-to year. Spending is constant in today's dollars and drops to the percentage you set after the first death. Cash flows are annual and land mid-year.</li>
+</ul>
+<p>Confirm with ETF's and SSA's own estimates before deciding. <a href="https://etf.wi.gov/publications/et4107">ETF ET-4107</a> · <a href="https://etf.wi.gov/publications/et4117">ETF ET-4117 (annuity options)</a> · <a href="https://www.ssa.gov/myaccount/">my Social Security</a> · <a href="https://www.ssa.gov/oact/cola/AWI.html">SSA wage index</a></p>
+</footer>
+
+<script>
+{
+/* ---------- data ---------- */
+const AWI={1951:2799.16,1952:2973.32,1953:3139.44,1954:3155.64,1955:3301.44,1956:3532.36,1957:3641.72,1958:3673.80,1959:3855.80,1960:4007.12,1961:4086.76,1962:4291.40,1963:4396.64,1964:4576.32,1965:4658.72,1966:4938.36,1967:5213.44,1968:5571.76,1969:5893.76,1970:6186.24,1971:6497.08,1972:7133.80,1973:7580.16,1974:8030.76,1975:8630.92,1976:9226.48,1977:9779.44,1978:10556.03,1979:11479.46,1980:12513.46,1981:13773.10,1982:14531.34,1983:15239.24,1984:16135.07,1985:16822.51,1986:17321.82,1987:18426.51,1988:19334.04,1989:20099.55,1990:21027.98,1991:21811.60,1992:22935.42,1993:23132.67,1994:23753.53,1995:24705.66,1996:25913.90,1997:27426.00,1998:28861.44,1999:30469.84,2000:32154.82,2001:32921.92,2002:33252.09,2003:34064.95,2004:35648.55,2005:36952.94,2006:38651.41,2007:40405.48,2008:41334.97,2009:40711.61,2010:41673.83,2011:42979.61,2012:44321.67,2013:44888.16,2014:46481.52,2015:48098.63,2016:48642.15,2017:50321.89,2018:52145.80,2019:54099.99,2020:55628.60,2021:60575.07,2022:63795.13,2023:66621.80,2024:69846.57,2025:72800.33};
+const TM={1972:9000,1973:10800,1974:13200,1975:14100,1976:15300,1977:16500,1978:17700,1979:22900,1980:25900,1981:29700,1982:32400,1983:35700,1984:37800,1985:39600,1986:42000,1987:43800,1988:45000,1989:48000,1990:51300,1991:53400,1992:55500,1993:57600,1994:60600,1995:61200,1996:62700,1997:65400,1998:68400,1999:72600,2000:76200,2001:80400,2002:84900,2003:87000,2004:87900,2005:90000,2006:94200,2007:97500,2008:102000,2009:106800,2010:106800,2011:106800,2012:110100,2013:113700,2014:117000,2015:118500,2016:118500,2017:127200,2018:128400,2019:132900,2020:137700,2021:142800,2022:147000,2023:160200,2024:168600,2025:176100,2026:184500,2027:192300};
+const COLA={2000:3.5,2001:2.6,2002:1.4,2003:2.1,2004:2.7,2005:4.1,2006:3.3,2007:2.3,2008:5.8,2009:0,2010:0,2011:3.6,2012:1.7,2013:1.5,2014:1.7,2015:0,2016:0.3,2017:2.0,2018:2.8,2019:1.6,2020:1.3,2021:5.9,2022:8.7,2023:3.2,2024:2.5,2025:2.8,2026:3.6};
+/* ETF ET-4107 option conversion factors: rows = named survivor age 45,47..65; columns = member age 50..70 */
+const OF={
+c75:[[.936,.930,.923,.916,.909,.901,.892,.884,.874,.864,.854,.843,.832,.819,.807,.793,.779,.764,.749,.733,.716],[.942,.936,.930,.923,.916,.908,.900,.891,.882,.873,.863,.852,.840,.828,.816,.802,.788,.774,.758,.742,.725],[.947,.942,.936,.930,.923,.916,.908,.900,.891,.881,.872,.861,.850,.838,.825,.812,.798,.784,.768,.752,.735],[.953,.948,.942,.937,.930,.923,.916,.908,.900,.891,.881,.871,.860,.848,.836,.823,.809,.794,.779,.763,.746],[.958,.954,.949,.943,.937,.931,.924,.916,.908,.900,.891,.881,.870,.859,.847,.834,.820,.806,.791,.775,.758],[.963,.959,.955,.950,.944,.938,.932,.925,.917,.909,.900,.891,.881,.870,.858,.846,.832,.818,.803,.787,.770],[.968,.964,.960,.956,.951,.945,.939,.933,.926,.919,.910,.901,.892,.881,.870,.858,.845,.831,.816,.801,.784],[.972,.969,.965,.961,.957,.952,.947,.941,.935,.928,.920,.912,.903,.893,.882,.871,.858,.845,.830,.815,.799],[.976,.973,.970,.966,.962,.958,.954,.948,.943,.936,.929,.922,.913,.904,.894,.883,.872,.859,.845,.830,.814],[.979,.977,.974,.971,.968,.964,.960,.955,.950,.945,.938,.932,.924,.916,.906,.896,.885,.873,.860,.846,.830],[.982,.980,.978,.975,.972,.969,.966,.962,.957,.952,.947,.941,.934,.926,.918,.909,.899,.887,.875,.861,.847]],
+c100:[[.916,.908,.900,.891,.882,.872,.861,.851,.839,.827,.814,.801,.787,.773,.758,.742,.726,.709,.691,.673,.654],[.924,.916,.908,.900,.891,.881,.871,.860,.849,.837,.825,.812,.798,.784,.769,.753,.736,.719,.702,.683,.664],[.931,.924,.917,.908,.900,.891,.881,.871,.860,.848,.836,.823,.809,.795,.780,.764,.748,.731,.713,.694,.675],[.938,.932,.925,.917,.909,.900,.891,.881,.870,.859,.847,.835,.821,.807,.792,.777,.760,.743,.725,.707,.688],[.945,.939,.933,.926,.918,.910,.901,.892,.882,.871,.859,.847,.834,.820,.806,.790,.774,.757,.739,.720,.701],[.952,.946,.940,.934,.927,.919,.911,.902,.893,.883,.872,.860,.847,.834,.819,.804,.788,.771,.754,.735,.716],[.958,.953,.947,.942,.935,.928,.921,.913,.904,.894,.884,.873,.861,.848,.834,.819,.803,.787,.769,.751,.731],[.963,.959,.954,.949,.943,.937,.930,.923,.915,.906,.896,.886,.874,.862,.849,.835,.819,.803,.786,.768,.748],[.968,.964,.960,.956,.951,.945,.939,.932,.925,.917,.908,.898,.888,.876,.864,.850,.836,.820,.803,.785,.767],[.973,.969,.966,.962,.957,.952,.947,.941,.935,.928,.920,.911,.901,.891,.879,.866,.852,.837,.821,.804,.786],[.977,.974,.971,.967,.963,.959,.955,.950,.944,.937,.930,.923,.914,.904,.894,.882,.869,.855,.840,.823,.806]],
+c180:[[.916,.908,.900,.891,.882,.872,.861,.850,.839,.827,.814,.801,.787,.773,.758,.742,.726,.708,.691,.672,.653],[.924,.916,.908,.900,.891,.881,.871,.860,.849,.837,.825,.811,.798,.783,.768,.752,.736,.719,.701,.683,.663],[.931,.924,.916,.908,.900,.890,.881,.870,.859,.848,.835,.823,.809,.795,.780,.764,.747,.730,.712,.694,.674],[.938,.932,.925,.917,.909,.900,.891,.881,.870,.859,.847,.834,.821,.807,.792,.776,.760,.743,.725,.706,.686],[.945,.939,.933,.925,.918,.910,.901,.891,.881,.870,.859,.846,.833,.820,.805,.789,.773,.756,.738,.719,.700],[.952,.946,.940,.934,.926,.919,.911,.902,.892,.882,.871,.859,.846,.833,.819,.803,.787,.770,.752,.733,.714],[.957,.953,.947,.941,.935,.928,.920,.912,.903,.894,.883,.872,.860,.847,.833,.818,.802,.785,.767,.749,.729],[.963,.959,.954,.948,.943,.936,.929,.922,.914,.905,.895,.884,.873,.861,.847,.833,.817,.801,.783,.765,.746],[.968,.964,.960,.955,.950,.944,.938,.931,.924,.916,.907,.897,.886,.875,.862,.848,.833,.817,.800,.782,.763],[.972,.969,.965,.961,.956,.951,.946,.940,.933,.926,.918,.909,.899,.888,.876,.863,.849,.834,.818,.800,.781],[.976,.973,.970,.966,.962,.958,.953,.948,.942,.936,.928,.920,.911,.901,.890,.878,.865,.851,.835,.818,.800]],
+r25:[[.945,.938,.931,.924,.916,.907,.898,.889,.879,.869,.858,.847,.835,.823,.810,.796,.782,.767,.751,.735,.718],[.953,.947,.940,.932,.924,.916,.908,.899,.889,.879,.868,.857,.845,.833,.820,.806,.792,.777,.761,.744,.727],[.962,.956,.949,.942,.934,.926,.917,.909,.899,.889,.879,.867,.856,.843,.830,.817,.802,.787,.771,.755,.738],[.971,.965,.958,.951,.944,.936,.928,.919,.910,.900,.890,.879,.867,.855,.842,.828,.814,.799,.783,.767,.749],[.980,.974,.968,.961,.954,.947,.939,.930,.921,.912,.902,.891,.880,.867,.855,.841,.827,.812,.796,.779,.762],[.990,.984,.978,.972,.965,.958,.950,.942,.934,.924,.914,.904,.893,.881,.868,.855,.841,.826,.810,.793,.776],[.999,.994,.989,.983,.976,.969,.962,.954,.946,.937,.928,.917,.907,.895,.883,.869,.855,.841,.825,.808,.791],[1.009,1.005,.999,.994,.988,.981,.974,.967,.959,.951,.941,.932,.921,.910,.898,.885,.871,.857,.841,.825,.807],[1.020,1.015,1.010,1.005,1.000,.993,.987,.980,.973,.965,.956,.946,.936,.926,.914,.901,.888,.874,.859,.842,.825],[1.031,1.027,1.022,1.017,1.012,1.006,1.000,.994,.987,.979,.971,.962,.952,.942,.931,.919,.906,.892,.877,.861,.845],[1.043,1.039,1.034,1.030,1.025,1.019,1.014,1.008,1.001,.994,.986,.978,.969,.959,.949,.937,.925,.912,.897,.882,.865]]};
+/* life annuity with 60 / 180 payments guaranteed, member age 50..70 */
+const G60=[.999,.999,.999,.999,.999,.998,.998,.998,.998,.997,.997,.997,.996,.996,.996,.995,.994,.994,.993,.992,.990];
+const G180=[.992,.991,.989,.988,.987,.985,.983,.982,.980,.977,.975,.972,.968,.964,.960,.955,.948,.941,.933,.924,.913];
+/* money purchase: monthly benefit per $1 by age 50..80 */
+const MPF=[.00506,.00511,.00517,.00524,.00531,.00538,.00545,.00553,.00562,.00571,.00581,.00591,.00602,.00614,.00627,.00641,.00656,.00673,.00691,.00710,.00731,.00754,.00780,.00807,.00837,.00870,.00906,.00946,.00989,.01037,.01089];
+const OPTS=[['life','Life only'],['g60','Life, 60 payments guaranteed'],['g180','Life, 180 payments guaranteed'],['c75','Joint & survivor 75%'],['c100','Joint & survivor 100%'],['c180','J&S 100% + 180 guaranteed'],['r25','J&S reduced 25% on first death']];
+const OPTN=Object.fromEntries(OPTS);
+const NOW=new Date().getFullYear();
+const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+
+/* ---------- engine ---------- */
+const fl10=x=>Math.floor(x*10+1e-7)/10,clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+const awi=(y,g)=>y<1951?AWI[1951]:y<=2025?AWI[y]:AWI[2025]*(1+g)**(y-2025);
+const tmax=(y,g)=>TM[y]??(y<1972?7800:Math.round(60600*awi(y-2,g)/AWI[1992]/300)*300);
+const qc=(y,g)=>y<=1978?250:Math.round(250*awi(y-2,g)/AWI[1976]/10)*10;
+const cola=(y,i)=>(COLA[y]??i*100)/100;
+function cpMaker(i){const c={1990:1};for(let y=1991;y<=2200;y++)c[y]=c[y-1]*(1+cola(y-1,i));return(a,b)=>b<=a?1:c[clamp(b,1990,2200)]/c[clamp(a,1990,2200)]}
+function sfraM(by){if(by<=1939)return 780;if(by<=1944)return 780+(by-1939)*2;if(by<=1956)return 792;if(by<=1961)return 792+(by-1956)*2;return 804}
+function fraM(by){if(by<=1937)return 780;if(by<=1942)return 780+(by-1937)*2;if(by<=1954)return 792;if(by<=1959)return 792+(by-1954)*2;return 804}
+function lin(arr,x,x0){const t=clamp(x-x0,0,arr.length-1),i=Math.min(arr.length-2,Math.floor(t)),f=t-i;return arr[i]+(arr[i+1]-arr[i])*f}
+function optFactor(opt,mAge,sAge){
+  if(opt==='life')return{f:1,out:false};
+  if(opt==='g60'||opt==='g180')return{f:lin(opt==='g60'?G60:G180,mAge,50),out:mAge<50||mAge>70};
+  const T=OF[opt],mt=clamp(mAge-50,0,20),st=clamp((sAge-45)/2,0,10),i=Math.min(19,Math.floor(mt)),j=Math.min(9,Math.floor(st)),fi=mt-i,fj=st-j;
+  const f=T[j][i]*(1-fi)*(1-fj)+T[j][i+1]*fi*(1-fj)+T[j+1][i]*(1-fi)*fj+T[j+1][i+1]*fi*fj;
+  return{f,out:mAge<50||mAge>70||sAge<45||sAge>65};
+}
+function parseHist(t){
+  const earn={};let dob=null;t=String(t||'');
+  if(/^\s*</.test(t)){const d=new DOMParser().parseFromString(t,'application/xml');if(d.getElementsByTagName('parsererror').length)return{earn,dob,bad:true};
+    for(const e of d.getElementsByTagNameNS('*','Earnings')){const s=+e.getAttribute('startYear'),x=+e.getAttribute('endYear');if(!s||s!==x)continue;const f=e.getElementsByTagNameNS('*','FicaEarnings')[0];const v=f?+f.textContent:NaN;if(isFinite(v)&&v>=0)earn[s]=v}
+    const b=d.getElementsByTagNameNS('*','DateOfBirth')[0];if(b)dob=b.textContent.trim();return{earn,dob,xml:true}}
+  for(const line of t.split(/\r?\n/)){const m=line.match(/^\s*((?:19|20)\d\d)\D+?\$?\s*([\d,]+(?:\.\d+)?)/);if(m)earn[+m[1]]=+m[2].replace(/,/g,'')}
+  return{earn,dob};
+}
+function salRows(h,p){const o=[];const n=Math.min(p.stop,h.startYear+55);for(let y=h.startYear;y<=n;y++){const s=p.sal[y]||{};const bump=p.bump||0;const proj=p.sal0*(1+p.raise/100)**(y-h.startYear)+bump;const v=s.v!==undefined&&s.v!==''&&isFinite(+s.v);const m=s.m!==undefined&&s.m!==''&&isFinite(+s.m)?clamp(+s.m,0,12):12;o.push({y,age:y-p.by,proj,typed:v,sal:Math.max(0,v?+s.v+bump:proj),w:s.w!==false,s:s.s!==false,m})}return o}
+
+function person(h,p,CP){
+  const g=h.wage/100,bm=clamp(p.bm|0||1,1,12),birthAbs=p.by*12+bm-1,rows=salRows(h,p),last=rows[rows.length-1],warn=[];
+  const termAbs=last?last.y*12+last.m:Math.min(h.startYear*12,(p.stop+1)*12);
+  const H=parseHist(p.hist),earn={};for(const k in H.earn)if(+k<h.startYear)earn[k]=H.earn[k];
+  for(const r of rows)if(r.s)earn[r.y]=(earn[r.y]||0)+r.sal*r.m/12;
+  /* SSA age rules: you attain an age the day before your birthday; benefits need that age for the whole month */
+  const bday=clamp(+p.bday||15,1,31),ssBase=bday===1?birthAbs-1:birthAbs,effBy=Math.floor(ssBase/12);
+  const elig=Math.floor((ssBase+744)/12),idx=elig-2,ai=awi(idx,g),fra=fraM(effBy);
+  const credits=Object.keys(earn).reduce((s,y)=>s+(+y<1978?(earn[y]>0?4:0):Math.min(4,Math.floor(earn[y]/qc(+y,g)))),0);
+  const piaOf=filter=>{const list=Object.keys(earn).map(Number).filter(y=>earn[y]>0&&filter(y)).map(y=>{const c=Math.min(earn[y],tmax(y,g));return{y,c,ix:y<idx?c*ai/awi(y,g):c}}).sort((a,b)=>b.ix-a.ix);
+    const aime=Math.floor(list.slice(0,35).reduce((s,a)=>s+a.ix,0)/420);return{aime,n:list.length,pia:fl10(.9*Math.min(aime,b1)+.32*Math.max(0,Math.min(aime,b2)-b1)+.15*Math.max(0,aime-b2))}};
+  const b1=Math.round(180*ai/9779.44),b2=Math.round(1085*ai/9779.44);
+  const earliest=birthAbs+744+(bday<=2?0:1);let cAbs=birthAbs+p.ssA*12+(+p.ssM||0);
+  if(cAbs<earliest){cAbs=earliest;warn.push(`Social Security for ${p.name} can't start until ${MON[earliest%12]} ${Math.floor(earliest/12)}: SSA requires being 62 for the whole month (born on the 1st or 2nd starts in the birthday month).`)}
+  if(cAbs>ssBase+840)cAbs=ssBase+840;
+  const claimM=cAbs-ssBase,cy=Math.floor(cAbs/12),d=claimM-fra;
+  const fac=d<0?1-(Math.min(-d,36)*5/900+Math.max(0,-d-36)*5/1200):1+d*2/300;
+  /* initial PIA uses earnings before the claim year; later earnings raise it by automatic recomputation the following January */
+  const P0=piaOf(y=>y<cy),PF=piaOf(()=>true),lastE=Math.max(0,...Object.keys(earn).filter(y=>earn[y]>0).map(Number));
+  const piaAt=y=>PF.pia*CP(elig,Math.max(elig,y)),pia0At=y=>P0.pia*CP(elig,Math.max(elig,y));
+  const b0=Math.floor(fl10(pia0At(cy))*fac),bF=Math.floor(fl10(piaAt(cy))*fac),recY=lastE>=cy?lastE+1:Infinity;
+  const ss={aime:PF.aime,b1,b2,pia62:PF.pia,fra,sfra:sfraM(effBy),fac,b0,bF,recY,cy,cAbs,claimM,elig,idx,n:PF.n,credits,piaAt,ssBase,qual:credits>=40};
+  /* WRS */
+  let wr=null;
+  if(p.wrsOn){
+    const prot=p.cat==='pro',pre=+p.pre||0,post=+p.post||0;
+    const pool=String(p.past||'').split(/[,;\s]+/).map(s=>+s.replace(/[$]/g,'')).filter(v=>v>0).map(v=>({e:v,s:1}));
+    let ts=0;for(const r of rows)if(r.w&&r.m>0){ts+=r.m/12;pool.push({e:r.sal*r.m/12,s:r.m/12})}
+    const svc=pre+post+ts;pool.sort((a,b)=>b.e-a.e);const top=pool.slice(0,3),sv=top.reduce((s,a)=>s+a.s,0),fae=sv?top.reduce((s,a)=>s+a.e,0)/sv/12:0;
+    const mult=prot?pre*2.165+(svc-pre)*2.0:pre*1.765+(svc-pre)*1.6,cap=prot?65:70,raw=fae*Math.min(mult,cap)/100,minA=(prot?50:55)*12;
+    let sAbs=birthAbs+p.wrsA*12+(+p.wrsM||0);
+    if(sAbs<termAbs){sAbs=termAbs;warn.push(`WRS for ${p.name} can't start until after leaving WRS work, so it starts the month after.`)}
+    if(sAbs-birthAbs<minA){sAbs=birthAbs+minA;warn.push(`WRS for ${p.name} can't start before age ${minA/12}.`)}
+    const ageM=sAbs-birthAbs;let f,nra;
+    if(prot){nra=(svc>=25?53:54)*12;f=ageM>=nra?1:1-0.004*(nra-ageM)}
+    else{nra=(svc>=30?57:65)*12;if(ageM>=nra)f=1;else{const m1=Math.max(0,684-ageM),m2=Math.max(0,780-Math.max(ageM,684)),per=Math.max(0,0.004-0.00001111*svc*12);f=1-0.004*m1-per*m2}}
+    f=Math.max(0,f);const formula=raw*f;
+    let mp=0;if(+p.mpBal>0){let b=+p.mpBal;const r=p.mpInt/100;for(const row of rows)if(row.w)b=b*(1+r)+row.sal*row.m/12*p.mpRate/100;b*=(1+r)**Math.max(0,(sAbs-termAbs)/12);mp=b*lin(MPF,ageM/12,50)}
+    const vested=(+p.hire<2011&&svc>0)||svc>=5;
+    wr={fae,svc,mult,cap,raw,f,nra,formula,mp,vested,life:vested?Math.max(formula,mp):0,sAbs,sy:Math.floor(sAbs/12),smi:sAbs%12,ageM,top,prot,optF:1,m0:0};
+  }
+  return{p,birthAbs,termAbs,rows,ss,wr,warn,deathY:p.by+p.plan,H,byY:Object.fromEntries(rows.map(r=>[r.y,r]))};
+}
+function link(X,O,two){ /* spousal top-up for X from O's record; WRS option factor from O's age */
+  const s=X.ss;s.sp0=0;s.spAbs=Infinity;
+  if(two&&O.ss.credits>=40){const o=O.ss,spAbs=Math.max(s.cAbs,o.cAbs),spY=Math.floor(spAbs/12),ex=Math.max(0,.5*fl10(o.piaAt(spY))-fl10(s.piaAt(spY)));
+    if(ex>0&&spY<=Math.min(X.deathY,O.deathY)){const d=s.fra-(spAbs-s.ssBase);const red=d>0?Math.min(d,36)*25/3600+Math.max(0,d-36)*5/1200:0;s.sp0=Math.floor(ex*(1-red));s.spAbs=spAbs}}
+  if(X.wr){const w=X.wr;let opt=X.p.opt;if(!two&&!['life','g60','g180'].includes(opt)){opt='life';X.warn.push(`Joint-and-survivor options need a spouse, so the life-only amount is shown for ${X.p.name}.`)}
+    X.opt=opt;const sAge=two?(w.sAbs-O.birthAbs)/12:0,o2=optFactor(opt,w.ageM/12,sAge);w.optF=o2.f;w.optOut=two&&o2.out;w.m0=w.life*o2.f;w.spAge=sAge}
+}
+function ssOwn(X,y,CP){const s=X.ss;if(y<s.cy)return 0;const b=y>=s.recY?s.bF:s.b0;return b*CP(s.cy,y)*(y===s.cy?12-s.cAbs%12:12)}
+function ssSp(X,y,CP){const s=X.ss;if(!s.sp0)return 0;const sy=Math.floor(s.spAbs/12);if(y<sy)return 0;return s.sp0*CP(sy,y)*(y===sy?12-s.spAbs%12:12)}
+function ssSurv(S,D,y,CP){ /* survivor S after deceased D, annual */
+  const sAbs=Math.max(S.ss.cAbs,(D.deathY+1)*12,S.ss.ssBase+720),sy=Math.floor(sAbs/12);if(y<sy||D.ss.credits<40)return 0;
+  const d=D.ss;let base;
+  if(d.cy<=D.deathY)base=Math.max((y>=d.recY?d.bF:d.b0)*CP(d.cy,y),.825*d.piaAt(y));
+  else{const ageD=(D.deathY+1)*12-d.ssBase;base=d.piaAt(y)*(ageD>d.fra?1+(Math.min(840,ageD)-d.fra)*2/300:1)}
+  const early=S.ss.sfra-(sAbs-S.ss.ssBase),red=early>0?.285*early/(S.ss.sfra-720):0;
+  return base*(1-red)*(y===sy?12-sAbs%12:12);
+}
+function wrsPay(X,O,y,two){
+  const w=X.wr;if(!w||!w.m0||y<w.sy)return 0;
+  const base=w.m0*(1+X.h.adj/100)**(y-w.sy)*(y===w.sy?12-w.smi:12),opt=X.opt;
+  if(!two)return y<=X.deathY?base:0;
+  if(y<=X.deathY){
+    if(opt==='r25'&&y>O.deathY)return base*.75;
+    if(['c75','c100','c180'].includes(opt)&&y>O.deathY&&O.deathY<w.sy+5)return base/w.optF;
+    return base}
+  if(y>O.deathY)return 0;
+  if(opt==='c75'||opt==='r25')return base*.75;
+  if(opt==='c100'||opt==='c180')return base;
+  if(opt==='g60'||opt==='g180'){const endAbs=w.sAbs+(opt==='g60'?60:180);return base/(y===w.sy?12-w.smi:12)*clamp(endAbs-Math.max(y*12,(X.deathY+1)*12),0,12)}
+  return 0;
+}
+function calc(S,o={}){
+  const h={...S.h,...(o.h||{})},two=!!h.two,i=h.infl/100,Y0=h.startYear,CP=cpMaker(i);
+  const A=person(h,{...S.a,...(o.a||{})},CP),B=person(h,{...S.b,...(o.b||{})},CP);A.h=h;B.h=h;
+  link(A,B,two);if(two)link(B,A,two);
+  const P=two?[A,B]:[A];
+  const first=Math.min(...P.map(X=>X.termAbs)),endY=Math.max(...P.map(X=>X.deathY)),spend=o.spend??h.spend,t=clamp(h.tax/100,0,.9),wt=clamp(h.wageTax/100,0,.9);
+  let bal=+h.bal||0,dep=null,othF=null;const out=[];
+  for(let y=Y0;y<=endY;y++){
+    const F=(1+i)**(y-Y0),alA=y<=A.deathY,alB=two&&y<=B.deathY;
+    let contrib=0,netPay=0,anyWork=0;
+    for(const X of P){if(y>X.deathY)continue;const r=X.byY[y];if(!r||!r.m)continue;anyWork=Math.max(anyWork,r.m);
+      contrib+=r.sal*r.m/12*X.p.savePct/100;
+      const ov=Math.max(0,Math.min(y*12+r.m,(y+1)*12)-Math.max(y*12,first));netPay+=r.sal/12*ov*Math.max(0,1-wt-X.p.savePct/100)}
+    contrib+=(+h.contrib||0)*F*anyWork/12;
+    const wa=wrsPay(A,B,y,two),wb=two?wrsPay(B,A,y,two):0;
+    let sa=0,sb=0;
+    if(!two)sa=alA?ssOwn(A,y,CP):0;
+    else{if(alA)sa=alB?ssOwn(A,y,CP)+ssSp(A,y,CP):Math.max(ssOwn(A,y,CP),ssSurv(A,B,y,CP));
+      if(alB)sb=alA?ssOwn(B,y,CP)+ssSp(B,y,CP):Math.max(ssOwn(B,y,CP),ssSurv(B,A,y,CP))}
+    if(h.hair&&y>=h.hairY){sa*=h.hairP/100;sb*=h.hairP/100}
+    let oth=0;if(+h.othAmt>0&&y>=h.othY&&(!+h.othEnd||y<=h.othEnd)){if(othF===null)othF=F;oth=h.othAmt*(h.othInf?F:othF)}
+    const retM=clamp((y+1)*12-Math.max(first,y*12),0,12),need=spend*F*(!two||(alA&&alB)?1:h.survSpend/100)*retM/12;
+    const netInc=(wa+wb+sa+sb+oth)*(1-t)+netPay,gap=need-netInc;
+    let wd=gap>0?gap/(1-t):0;const surplus=gap<0?-gap:0,rate=(anyWork?h.rW:h.rR)/100;
+    bal=bal*(1+rate)+(contrib+surplus-wd)*(1+rate/2);let short=0;
+    if(bal<0){short=-bal/(1+rate/2);wd=Math.max(0,wd-short);bal=0;if(dep===null&&short>1)dep=y}
+    out.push({y,aA:y-A.p.by,aB:y-B.p.by,F,retM,alA,alB,salA:A.byY[y]&&alA?A.byY[y].sal*A.byY[y].m/12:0,salB:B.byY[y]&&alB?B.byY[y].sal*B.byY[y].m/12:0,contrib,netPay,wa,wb,sa,sb,oth,need,wd,short,bal});
+  }
+  return{A,B,P,two,out,dep,first,spend,h,t,CP};
+}
+function sustainable(S,o={}){let lo=0,hi=Math.max(400000,S.h.spend*4);for(let k=0;k<26;k++){const m=(lo+hi)/2;calc(S,{...o,spend:m}).dep===null?lo=m:hi=m}return lo}
+
+/* ---------- state ---------- */
+const PA={name:'You',by:1975,bm:6,plan:92,stop:2037,wrsOn:true,wrsA:65,wrsM:0,ssA:67,ssM:0,sal0:95000,raise:3,savePct:10,cat:'gen',hire:2025,pre:0,post:1,past:'88000',opt:'c100',mpBal:0,mpRate:14,mpInt:5,hist:'',sal:{},bday:15};
+const PB={...PA,name:'Spouse',by:1977,bm:9,plan:95,stop:2039,wrsOn:false,ssA:67,sal0:72000,raise:3,savePct:8,hire:2012,post:0,past:'',opt:'life',sal:{}};
+const HD={startYear:NOW,bal:450000,contrib:6000,rW:6,rR:5,spend:90000,survSpend:70,tax:15,wageTax:28,othAmt:0,othY:NOW,othEnd:0,othInf:true,infl:2.5,wage:3.5,adj:1,hair:false,hairY:2033,hairP:78,two:true};
+function sampleHist(by,lo,hiR){const L=[];for(let y=by+22;y<NOW;y++){const r=Math.min(hiR,lo+(y-by-22)*0.05);L.push(y+', '+Math.round(AWI[Math.min(y,2025)]*r*(y>2025?1.04:1)))}return L.join('\n')}
+function fresh(){return{h:{...HD},a:{...PA,sal:{},hist:sampleHist(1975,.5,1.3)},b:{...PB,sal:{},hist:sampleHist(1977,.45,.95)},sample:true,view:'a'}}
+const KEY='wrs-ss-couple.v1';let S;
+try{S=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){S=null}
+S=S&&S.a&&S.b&&S.h?{...S,h:{...HD,...S.h},a:{...PA,...S.a,sal:S.a.sal||{}},b:{...PB,...S.b,sal:S.b.sal||{}}}:fresh();
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+const num=v=>v===''||v===null||!isFinite(+v)?0:+v;
+function clean(){const h={...S.h};for(const k in HD)if(typeof HD[k]==='number')h[k]=num(h[k]);
+  const fix=(p,D)=>{const q={...p};for(const k in D)if(typeof D[k]==='number')q[k]=num(q[k]);if(!q.by)q.by=D.by;if(!q.plan)q.plan=90;q.stop=Math.max(q.stop,h.startYear-1);q.name=String(q.name||'').trim()||D.name;return q};
+  return{h,a:fix(S.a,PA),b:fix(S.b,PB)}}
+
+/* ---------- formatting ---------- */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const d0=n=>(n<0?'−$':'$')+Math.abs(Math.round(n)).toLocaleString('en-US');
+const k$=n=>{const a=Math.abs(n),s=n<0?'−$':'$';return a>=1e6?s+(a/1e6).toFixed(a>=1e7?0:1)+'M':a>=1e3?s+Math.round(a/1e3)+'k':s+Math.round(a)};
+const sg=(n,f=d0)=>Math.abs(n)<0.5?'<span class="note">no change</span>':`<span class="${n>0?'pos':'neg'}">${n>0?'+':''}${f(n)}</span>`;
+const mo=m=>`${Math.floor(m/12)}${m%12?' y '+(m%12)+' m':''}`;
+function nice(v){const e=10**Math.floor(Math.log10(v)),f=v/e;return(f<=1?1:f<=2?2:f<=2.5?2.5:f<=5?5:10)*e}
+
+/* ---------- person inputs ---------- */
+function personHTML(id){const P=`data-p="${id}"`;return `
+<details class="sec" open><summary>Dates</summary><div class="body"><div class="row">
+<label><span>Name</span><input type="text" ${P} data-k="name" maxlength="24"></label>
+<label><span>Plan to age</span><input type="number" ${P} data-k="plan"></label>
+<label><span>Birth year</span><input type="number" ${P} data-k="by"></label>
+<label><span>Birth month (1–12)</span><input type="number" ${P} data-k="bm" min="1" max="12"></label>
+<label><span>Birth day (1–31)</span><input type="number" ${P} data-k="bday" min="1" max="31"></label>
+<label><span>Last year working</span><input type="number" ${P} data-k="stop"></label></div>
+<h3>Social Security claimed at age</h3><div class="row"><label><span>Years (62–70)</span><input type="number" ${P} data-k="ssA" min="62" max="70"></label><label><span>+ months</span><input type="number" ${P} data-k="ssM" min="0" max="11"></label></div>
+<div class="wrsOnly"><h3>WRS annuity starts at age</h3><div class="row"><label><span>Years</span><input type="number" ${P} data-k="wrsA"></label><label><span>+ months</span><input type="number" ${P} data-k="wrsM" min="0" max="11"></label></div></div>
+</div></details>
+<details class="sec" open><summary>Salary, year by year</summary><div class="body"><div class="row three">
+<label><span>Salary this year ($)</span><input type="number" ${P} data-k="sal0"></label>
+<label><span>Raise (%/yr)</span><input type="number" step="0.1" ${P} data-k="raise"></label>
+<label><span>Saved (% of pay, incl. match)</span><input type="number" step="0.5" ${P} data-k="savePct"></label></div>
+<p class="hint">Grey numbers are projected from the raise. Type over any year to set it exactly. Months = months worked that year. Untick WRS or SS for a year that wasn't covered.</p>
+<div class="scroll"><table class="salT"><thead><tr><th>Year</th><th>Age</th><th>Salary ($)</th><th>Months</th><th>WRS</th><th>SS</th></tr></thead><tbody id="sal-${id}"></tbody></table></div>
+<div class="btns"><button class="ghost" type="button" data-clr="${id}">Clear typed salaries</button></div></div></details>
+<details class="sec" open><summary>Wisconsin Retirement System</summary><div class="body">
+<label class="chk"><input type="checkbox" ${P} data-k="wrsOn"> Earns a WRS pension</label>
+<div class="wrsOnly"><div class="row">
+<label><span>Category</span><select ${P} data-k="cat"><option value="gen">General / teacher</option><option value="pro">Protective, with SS</option></select></label>
+<label><span>Year first employed under WRS</span><input type="number" ${P} data-k="hire"></label>
+<label><span>Service before 2000 (yrs)</span><input type="number" step="0.01" ${P} data-k="pre"></label>
+<label><span>Service 2000 to last year (yrs)</span><input type="number" step="0.01" ${P} data-k="post"></label></div>
+<label style="margin-top:10px"><span>Past WRS earnings: best years before this year ($, comma-separated)</span><input type="text" inputmode="decimal" ${P} data-k="past"></label>
+<label style="margin-top:10px"><span>Payment option</span><select ${P} data-k="opt">${OPTS.map(([v,t])=>`<option value="${v}">${t}</option>`).join('')}</select></label>
+<p class="hint">The option factor uses both your ages when the annuity starts; see “WRS payment options” for every choice side by side.</p>
+<details><summary class="note" style="cursor:pointer;padding:8px 0">Money purchase check (optional)</summary><div class="row three">
+<label><span>Account balance ($)</span><input type="number" ${P} data-k="mpBal"></label><label><span>Contribution rate (%)</span><input type="number" step="0.1" ${P} data-k="mpRate"></label><label><span>Interest (%/yr)</span><input type="number" step="0.1" ${P} data-k="mpInt"></label></div>
+<p class="hint">Employee + employer balance from your ETF statement. Converted with ETF's money purchase factors.</p></details></div>
+</div></details>
+<details class="sec" open><summary>Social Security earnings</summary><div class="body">
+<div class="drop" data-drop="${id}">Drop the ssa.gov XML here, or <label style="display:inline;color:var(--acc);cursor:pointer;text-decoration:underline">choose a file<input type="file" data-file="${id}" accept=".xml,.csv,.txt,text/xml,text/plain" hidden></label></div>
+<p class="hint" style="margin-top:0">At ssa.gov/myaccount open the Statement and choose “Download Statement data as an XML file.” Or paste the earnings table, one “year, amount” per line.</p>
+<textarea ${P} data-k="hist" spellcheck="false" aria-label="Earnings history"></textarea><p class="hint" id="hm-${id}"></p>
+</div></details>`}
+$('#pa').innerHTML=personHTML('a');$('#pb').innerHTML=personHTML('b');
+const tgt=el=>el.dataset.p?S[el.dataset.p]:S.h;
+function syncInputs(){for(const el of document.querySelectorAll('[data-k]')){const o=tgt(el),k=el.dataset.k;if(el.type==='checkbox')el.checked=!!o[k];else el.value=o[k]??''}buildSal('a');buildSal('b');showWrs();setView(S.view||'a');showTwo();sched()}
+function showWrs(){for(const id of['a','b'])for(const el of document.querySelectorAll(`#p${id} .wrsOnly`))el.hidden=!S[id].wrsOn}
+function buildSal(id){const c=clean(),p=c[id],rows=salRows(c.h,p),tb=$('#sal-'+id);
+  tb.innerHTML=rows.length?rows.map(r=>`<tr><td>${r.y}</td><td>${r.age}</td><td><input type="number" data-sp="${id}" data-sy="${r.y}" data-f="v" placeholder="${Math.round(r.proj)}" value="${r.typed?num(S[id].sal[r.y].v):''}" aria-label="Salary ${r.y}"></td><td><input class="m" type="number" min="0" max="12" data-sp="${id}" data-sy="${r.y}" data-f="m" value="${r.m}" aria-label="Months worked ${r.y}"></td><td><input type="checkbox" data-sp="${id}" data-sy="${r.y}" data-f="w" ${r.w?'checked':''} aria-label="WRS covered ${r.y}"></td><td><input type="checkbox" data-sp="${id}" data-sy="${r.y}" data-f="s" ${r.s?'checked':''} aria-label="SS covered ${r.y}"></td></tr>`).join(''):'<tr><td colspan="6" class="note">Already stopped working.</td></tr>'}
+document.addEventListener('input',e=>{const el=e.target;
+  if(el.dataset.sp){const o=S[el.dataset.sp].sal[el.dataset.sy]=S[el.dataset.sp].sal[el.dataset.sy]||{};o[el.dataset.f]=el.type==='checkbox'?el.checked:el.value;S.sample=false;sched();return}
+  if(!el.dataset.k)return;const o=tgt(el),k=el.dataset.k;o[k]=el.type==='checkbox'?el.checked:el.value;S.sample=false;
+  if(['by','stop','sal0','raise','startYear'].includes(k)){if(el.dataset.p)buildSal(el.dataset.p);else{buildSal('a');buildSal('b')}}
+  if(k==='wrsOn')showWrs();if(k==='two')showTwo();if(k==='name')tabs();sched()});
+document.addEventListener('change',e=>{const el=e.target;if(el.type==='checkbox'||el.tagName==='SELECT')el.dispatchEvent(new Event('input',{bubbles:true}));
+  if(el.dataset.file&&el.files[0]){const id=el.dataset.file;el.files[0].text().then(t=>importText(id,t));el.value=''}});
+document.addEventListener('click',e=>{const id=e.target.dataset&&e.target.dataset.clr;if(id){for(const y in S[id].sal)delete S[id].sal[y].v;buildSal(id);sched()}});
+for(const dz of document.querySelectorAll('[data-drop]')){const id=dz.dataset.drop;dz.addEventListener('dragover',e=>{e.preventDefault();dz.classList.add('on')});dz.addEventListener('dragleave',()=>dz.classList.remove('on'));dz.addEventListener('drop',e=>{e.preventDefault();dz.classList.remove('on');const f=e.dataTransfer.files[0];if(f)f.text().then(t=>importText(id,t))})}
+for(const ta of document.querySelectorAll('textarea[data-k=hist]'))ta.addEventListener('paste',e=>{const t=e.clipboardData.getData('text');if(/^\s*</.test(t)){e.preventDefault();importText(ta.dataset.p,t)}});
+function importText(id,t){const H=parseHist(t),ys=Object.keys(H.earn).sort(),msg=$('#hm-'+id);if(!ys.length){msg.textContent=H.bad?'That file isn’t readable XML.':'No “year, amount” rows found.';return}
+  S[id].hist=ys.map(y=>y+', '+Math.round(H.earn[y])).join('\n');
+  if(H.dob){const m=H.dob.match(/^(\d{4})-(\d{2})/);if(m){S[id].by=+m[1];S[id].bm=+m[2]}}S.sample=false;syncInputs()}
+function showTwo(){const t=!!S.h.two;$('#tabs').hidden=!t;for(const el of document.querySelectorAll('.twoOnly'))el.hidden=!t;if(!t)setView('a')}
+function tabs(){const c=clean();$('#tab-a').textContent=c.a.name;$('#tab-b').textContent=c.b.name}
+function setView(v){S.view=v;$('#pa').hidden=v!=='a';$('#pb').hidden=v!=='b';$('#tab-a').setAttribute('aria-selected',v==='a');$('#tab-b').setAttribute('aria-selected',v==='b');tabs()}
+$('#tab-a').onclick=()=>{setView('a');save()};$('#tab-b').onclick=()=>{setView('b');save()};
+/* save/share */
+$('#cpy').onclick=()=>{const t=JSON.stringify(S);$('#io').value=t;navigator.clipboard?.writeText(t).then(()=>$('#ioMsg').textContent='Copied. It contains both salaries and earnings records, so share it with care.',()=>$('#ioMsg').textContent='Select the text above and copy it.')};
+$('#ld').onclick=()=>{try{const o=JSON.parse($('#io').value);if(!o||typeof o!=='object')throw 0;
+  if(o.a&&o.b&&o.h)S={...fresh(),...o,h:{...HD,...o.h},a:{...PA,...o.a,sal:o.a.sal||{}},b:{...PB,...o.b,sal:o.b.sal||{}}};
+  else if('by' in o){const n=fresh();const hk=['bal','contrib','rW','rR','spend','tax','othAmt','othInf','infl','wage','adj','hair','hairY','hairP','startYear'];for(const k of hk)if(k in o)n.h[k]=o[k];
+    const pk=['by','bm','plan','stop','wrsA','wrsM','ssA','ssM','sal0','raise','cat','hire','pre','post','past','mpBal','mpRate','mpInt','hist','sal'];n.a={...n.a,name:'You',savePct:0};for(const k of pk)if(k in o)n.a[k]=o[k];n.a.opt='life';n.sample=false;S=n}
+  else throw 0;syncInputs();$('#ioMsg').textContent='Scenario loaded.'}catch(e){$('#ioMsg').textContent='That text isn’t a copied scenario.'}};
+$('#rst').onclick=()=>{S=fresh();syncInputs();$('#ioMsg').textContent='Reset to the sample.'};
+
+/* ---------- charts ---------- */
+const SER=[['wa','wa'],['wb','wb'],['sa','sa'],['sb','sb'],['netPay','pay'],['wd','wd'],['oth','oth']];
+function chart(id,kind){const fig=$(id),s=fig.querySelector('svg'),tip=fig.querySelector('.tip');let D=null,G=null;
+  const draw=()=>{const W=s.clientWidth,Hh=s.clientHeight;if(!W||!D)return;const R=D.rows;if(!R.length){s.innerHTML='';return}
+    const sm=W<520,m={l:sm?44:58,r:10,t:10,b:26},iw=W-m.l-m.r,ih=Hh-m.t-m.b,t=D.t;
+    const af=k=>k==='netPay'?1:1-t;
+    const val=kind==='bar'?r=>Math.max(SER.reduce((s,[k])=>s+r[k]*af(k),0)/r.F,r.need/r.F):r=>r.bal/r.F;
+    const mx=nice(Math.max(1000,...R.map(val))),bw=iw/R.length,Y=v=>m.t+ih-ih*v/mx;let h='';
+    for(let k=0;k<=4;k++){const v=mx*k/4,yy=Y(v);h+=`<line class="grid-l" x1="${m.l}" x2="${W-m.r}" y1="${yy}" y2="${yy}"/><text class="tk" x="${m.l-6}" y="${yy+4}" text-anchor="end">${k$(v)}</text>`}
+    const step=Math.ceil(R.length/(sm?5:10));R.forEach((r,j)=>{if(j%step===0)h+=`<text class="tk" x="${m.l+j*bw+bw/2}" y="${Hh-6}" text-anchor="middle">${r.y}</text>`});
+    if(kind==='bar'){const gap=bw>6?2:0;R.forEach((r,j)=>{let acc=0;const x=m.l+j*bw+gap/2,w=Math.max(1,bw-gap);for(const[k,c]of SER){const v=r[k]*af(k)/r.F;if(v<=0)continue;const y1=Y(acc+v),hh=Y(acc)-y1;h+=`<rect x="${x.toFixed(1)}" y="${y1.toFixed(1)}" width="${w.toFixed(1)}" height="${Math.max(0,hh-(gap?1:0)).toFixed(1)}" fill="var(--${c})"/>`;acc+=v}
+      if(r.short>1){const v=r.short*(1-t)/r.F;h+=`<rect x="${x.toFixed(1)}" y="${Y(acc+v).toFixed(1)}" width="${w.toFixed(1)}" height="${(ih*v/mx).toFixed(1)}" fill="none" stroke="var(--bad)" stroke-dasharray="3 2"/>`}});
+      let pth='';R.forEach((r,j)=>{const yy=Y(r.need/r.F).toFixed(1);pth+=(j?'L':'M')+(m.l+j*bw).toFixed(1)+' '+yy+'L'+(m.l+(j+1)*bw).toFixed(1)+' '+yy});h+=`<path d="${pth}" fill="none" stroke="var(--ink)" stroke-width="2" stroke-dasharray="5 4"/>`}
+    else{let pth='';R.forEach((r,j)=>{pth+=(j?'L':'M')+(m.l+j*bw+bw/2).toFixed(1)+' '+Y(r.bal/r.F).toFixed(1)});h+=`<path d="${pth}" fill="none" stroke="var(--wd)" stroke-width="2"/>`;
+      const st=R.findIndex(r=>r.retM>0);if(st>0){const x=m.l+st*bw;h+=`<line x1="${x}" x2="${x}" y1="${m.t}" y2="${m.t+ih}" stroke="var(--mute)" stroke-dasharray="2 3"/><text class="tk" x="${x+5}" y="${m.t+12}">First of you stops</text>`}}
+    h+=`<line class="xh" x1="0" x2="0" y1="${m.t}" y2="${m.t+ih}" stroke="var(--mute)" visibility="hidden"/>`;s.innerHTML=h;G={m,bw,W}};
+  s.addEventListener('pointermove',e=>{if(!G||!D)return;const b=s.getBoundingClientRect(),j=Math.floor((e.clientX-b.left-G.m.l)/G.bw),r=D.rows[j],xh=s.querySelector('.xh');
+    if(!r){tip.style.display='none';xh&&xh.setAttribute('visibility','hidden');return}
+    const cx=G.m.l+j*G.bw+G.bw/2;xh.setAttribute('x1',cx);xh.setAttribute('x2',cx);xh.setAttribute('visibility','visible');const t=D.t,n=D.names,a=v=>d0(v*(1-t)/r.F);
+    tip.innerHTML=`<strong>${r.y} · age${D.two?'s':''} ${r.alA?r.aA:'–'}${D.two?' / '+(r.alB?r.aB:'–'):''}</strong><br>`+(kind==='bar'?[[r.wa,`${n[0]} WRS`],[r.wb,`${n[1]} WRS`],[r.sa,`${n[0]} SS`],[r.sb,`${n[1]} SS`]].filter(x=>x[0]>0).map(x=>`<span>${x[1]}</span> ${a(x[0])}`).join('<br>')+(r.netPay?`<br><span>Paycheck</span> ${d0(r.netPay/r.F)}`:'')+(r.wd?`<br><span>From savings</span> ${a(r.wd)}`:'')+(r.oth?`<br><span>Other</span> ${a(r.oth)}`:'')+`<br><span>Spending</span> ${d0(r.need/r.F)}`+(r.short>1?`<br><span style="color:var(--bad)">Shortfall</span> ${a(r.short)}`:''):`<span>Balance</span> ${d0(r.bal/r.F)}<br><span>Nominal</span> ${d0(r.bal)}`);
+    tip.style.display='block';const tw=tip.offsetWidth;tip.style.left=Math.max(0,cx+12+tw>G.W?cx-tw-12:cx+12)+'px';tip.style.top='8px'});
+  s.addEventListener('pointerleave',()=>{tip.style.display='none';const xh=s.querySelector('.xh');xh&&xh.setAttribute('visibility','hidden')});
+  const ro=new ResizeObserver(draw);ro.observe(s);return d=>{D=d;draw()}}
+const c1=chart('#f1','bar'),c2=chart('#f2','line');
+
+/* ---------- render ---------- */
+let pend=0,slow=0;
+function sched(){if(pend)return;pend=requestAnimationFrame(()=>{pend=0;try{render()}catch(e){$('#warns').innerHTML='<li class="bad">Something in the inputs couldn’t be calculated. Check the dates.</li>';console.error(e)}save()});clearTimeout(slow);slow=setTimeout(()=>{try{renderSlow()}catch(e){console.error(e)}},250)}
+const endBal=R=>{const l=R.out[R.out.length-1];return l.bal/l.F};
+const fy=(R,y)=>(1+R.h.infl/100)**(y-R.h.startYear);
+function render(){
+  const C=clean(),R=calc(C),{A,B,out,P:PP,two}=R,names=[A.p.name,B.p.name],NN=PP.map(X=>X.p.name),warn=PP.flatMap(X=>X.warn);
+  tabs();
+  const line=X=>{const tm=X.termAbs-1,w=X.wr,s=X.ss;return `<span><strong>${esc(X.p.name)}</strong> · last work ${X.rows.length?`<strong>${MON[(tm%12+12)%12]} ${Math.floor(tm/12)}</strong> (${Math.floor((tm-X.birthAbs)/12)})`:'<strong>done</strong>'}${w?` · WRS <strong>${MON[w.smi]} ${w.sy}</strong> (${mo(w.ageM)})`:''} · SS <strong>${MON[s.cAbs%12]} ${s.cy}</strong> (${mo(s.claimM)})</span>`};
+  $('#tl').innerHTML=PP.map(line).join('')+(S.sample?'<span><span class="sample">Sample numbers — replace with yours</span></span>':'');
+  const sus=sustainable(C),firstY=Math.floor(R.first/12),atStop=out.find(r=>r.retM>0)||out[0];
+  const inc=X=>{const w=X.wr&&X.wr.m0?X.wr.m0/fy(R,X.wr.sy):0,s=X.ss.b0/fy(R,X.ss.cy),sp=X.ss.sp0?X.ss.sp0/fy(R,Math.floor(X.ss.spAbs/12)):0;return{w,s:s+sp,t:w+s+sp}};
+  const ia=inc(A),ib=inc(B);
+  $('#kpis').className='kpis'+(two?'':' k3');$('#kpis').innerHTML=[[A,ia,'var(--wa)'],[B,ib,'var(--wb)']].slice(0,PP.length).map(([X,v,c])=>`<div class="kpi" style="--c:${c}"><b>${esc(X.p.name)}: pension + SS</b><div class="kv">${d0(v.t)}<span class="u">/mo</span></div><small>${X.wr?`WRS ${d0(v.w)} · `:''}SS ${d0(v.s)}, today's $</small></div>`).join('')+
+   `<div class="kpi" style="--c:var(--wd)"><b>Savings at first stop</b><div class="kv">${k$(atStop.bal/atStop.F)}</div><small>${R.dep===null?k$(endBal(R))+' left at the end':'runs out in '+R.dep}</small></div>`+
+   `<div class="kpi" style="--c:${R.dep===null?'var(--acc)':'var(--bad)'}"><b>Spending you can sustain</b><div class="kv">${k$(sus)}<span class="u">/yr</span></div><small>after tax · you entered ${k$(C.h.spend)}</small></div>`;
+  $('#leg').innerHTML=[['wa',`${names[0]} WRS`],['wb',`${names[1]} WRS`],['sa',`${names[0]} SS`],['sb',`${names[1]} SS`],['pay','Paycheck'],['wd','From savings'],['oth','Other']].filter(x=>two||!['wb','sb'].includes(x[0])).map(([c,t])=>`<span><i style="background:var(--${c})"></i>${esc(t)}</span>`).join('')+'<span><i class="ln"></i>Spending, after tax</span>';
+  c1({rows:out.filter(r=>r.retM>0),t:R.t,names:names.map(esc),two});c2({rows:out,t:R.t,names,two});
+  for(const X of PP){const w=X.wr,n=X.p.name;
+    if(w&&!w.vested)warn.push(['bad',`Not vested in WRS: ${n} has ${w.svc.toFixed(1)} years. Anyone first hired on or after July 1, 2011 needs 5 years; until then it's only a refund of their own contributions.`]);
+    if(w&&w.optOut)warn.push(`For ${n}, the ages fall outside ETF's printed option table (member 50–70, spouse 45–65); the nearest factor is used. Check ETF's calculator.`);
+    if(!X.ss.qual)warn.push(`Social Security credits for ${n}: ${X.ss.credits} of the 40 needed for a retirement benefit${two?'; spousal and survivor benefits can still apply':''}.`);
+    if(X.ss.recY<Infinity&&X.ss.bF>X.ss.b0)warn.push(`Working after claiming: Social Security for ${n} is recomputed upward from ${X.ss.recY}.`);
+    const r=X.byY[X.ss.cy];if(X.ss.claimM<X.ss.fra&&r&&r.m)warn.push(`Earnings test: ${n} claims Social Security before full retirement age while still working, so some benefits may be withheld (not modeled).`)}
+  if(R.dep!==null)warn.push(['bad',`Savings run out in ${R.dep} at this spending level.`]);
+  $('#warns').innerHTML=warn.map(w=>Array.isArray(w)?`<li class="bad">${esc(w[1])}</li>`:`<li>${esc(w)}</li>`).join('');
+  const T=(head,rows)=>`<thead><tr><th></th>${head.map(h=>`<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${rows.map(([k,...v])=>`<tr><td>${k}</td>${v.map(x=>`<td>${x}</td>`).join('')}</tr>`).join('')}</tbody>`;
+  const W=X=>X.wr,wv=(X,f)=>X.wr?f(X.wr):'—';
+  $('#wrsT').innerHTML=T(NN,[['Final avg. monthly earnings',...PP.map(X=>wv(X,w=>d0(w.fae)))],['Service',...PP.map(X=>wv(X,w=>w.svc.toFixed(2)+' yrs'))],['Multiplier',...PP.map(X=>wv(X,w=>w.mult.toFixed(2)+'%'+(w.mult>w.cap?' → '+w.cap+'%':'')))],['Unreduced',...PP.map(X=>wv(X,w=>d0(w.raw)))],['Age reduction',...PP.map(X=>wv(X,w=>w.f.toFixed(3)))],['Money purchase',...PP.map(X=>wv(X,w=>w.mp?d0(w.mp):'—'))],['Life annuity',...PP.map(X=>wv(X,w=>d0(w.life)))],['Option',...PP.map(X=>wv(X,w=>esc(OPTN[X.p.opt])))],['Option factor',...PP.map(X=>wv(X,w=>w.optF.toFixed(3)))],['Monthly, nominal',...PP.map(X=>wv(X,w=>w.vested?d0(w.m0):'not vested'))],['Monthly, today',...PP.map(X=>wv(X,w=>d0(w.m0/fy(R,w.sy))))]]);
+  $('#ssT').innerHTML=T(NN,[['Years on record',...PP.map(X=>X.ss.n)],['SS credits',...PP.map(X=>Math.min(X.ss.credits,99)+(X.ss.qual?'':' (need 40)'))],['AIME',...PP.map(X=>d0(X.ss.aime))],['Bend points',...PP.map(X=>`${d0(X.ss.b1)} / ${d0(X.ss.b2)}`)],['PIA at 62',...PP.map(X=>d0(X.ss.pia62))],['Full retirement age',...PP.map(X=>mo(X.ss.fra))],['Claim factor',...PP.map(X=>(X.ss.fac*100).toFixed(1)+'%')],['Own benefit, nominal',...PP.map(X=>d0(X.ss.b0))],['Spousal top-up',...PP.map(X=>X.ss.sp0?d0(X.ss.sp0):'—')],['Total, today',...PP.map(X=>d0(inc(X).s))]]);
+  $('#yrT').innerHTML=`<thead><tr><th>Year</th><th>Ages</th><th>${esc(names[0])} pay</th>${two?`<th>${esc(names[1])} pay</th>`:''}<th>Saved</th><th>Paycheck</th><th>WRS</th><th>SS</th><th>Other</th><th>Withdrawn</th><th>Balance</th></tr></thead><tbody>${out.map(r=>`<tr><td>${r.y}</td><td>${r.alA?r.aA:'–'}${two?' / '+(r.alB?r.aB:'–'):''}</td><td>${d0(r.salA/r.F)}</td>${two?`<td>${d0(r.salB/r.F)}</td>`:''}<td>${d0(r.contrib/r.F)}</td><td>${d0(r.netPay/r.F)}</td><td>${d0((r.wa+r.wb)/r.F)}</td><td>${d0((r.sa+r.sb)/r.F)}</td><td>${d0(r.oth/r.F)}</td><td>${d0(r.wd/r.F)}${r.short>1?' ⚠':''}</td><td>${d0(r.bal/r.F)}</td></tr>`).join('')}</tbody>`;
+  for(const id of['a','b']){const X=id==='a'?A:B,n=Object.keys(X.H.earn).length,used=Object.keys(X.H.earn).filter(y=>+y<C.h.startYear).length;$('#hm-'+id).textContent=n?`${n} years read${used<n?`; ${n-used} from ${C.h.startYear} on are replaced by the salary table`:''}.`:'No earnings history yet.'}
+}
+function renderSlow(){
+  const C=clean(),base=calc(C),names=[C.a.name,C.b.name],two=base.two,ids=two?['a','b']:['a'];
+  /* stop-year matrix */
+  const offs=[-2,-1,0,1,2];let h;
+  if(!two){h=`<thead><tr><th>${esc(names[0])} stops at</th>${offs.map(o=>`<th>${C.a.stop+o-C.a.by} (${C.a.stop+o})</th>`).join('')}</tr></thead><tbody><tr><th>Sustainable /yr</th>${offs.map(o=>{const v=sustainable(C,{a:{stop:Math.max(C.h.startYear-1,C.a.stop+o)}});return `<td class="${!o?'cur':''} ${v<C.h.spend?'lo':''}">${k$(v)}</td>`}).join('')}</tr>`}
+  else{h=`<thead><tr><th>${esc(names[0])} ↓ / ${esc(names[1])} →</th>${offs.map(o=>`<th>${C.b.stop+o-C.b.by} (${C.b.stop+o})</th>`).join('')}</tr></thead><tbody>`;
+  for(const oa of offs){h+=`<tr><th>${C.a.stop+oa-C.a.by} (${C.a.stop+oa})</th>`;for(const ob of offs){const o={a:{stop:Math.max(C.h.startYear-1,C.a.stop+oa)},b:{stop:Math.max(C.h.startYear-1,C.b.stop+ob)}};const v=sustainable(C,o);h+=`<td class="${!oa&&!ob?'cur':''} ${v<C.h.spend?'lo':''}">${k$(v)}</td>`}h+='</tr>'}}
+  $('#mxStop').innerHTML=h+'</tbody>';
+  /* salary impacts */
+  const susB=sustainable(C),mon=(R,X)=>{const x=R[X],w=x.wr&&x.wr.m0?x.wr.m0/fy(R,x.wr.sy):0,s=x.ss.b0/fy(R,x.ss.cy)+(x.ss.sp0?x.ss.sp0/fy(R,Math.floor(x.ss.spAbs/12)):0);return{w,s}};
+  const b0={A:mon(base,'A'),B:mon(base,'B')};let rows='';
+  for(const[id,X]of[['a','A'],['b','B']].slice(0,ids.length)){const p=C[id];
+    const vs=[[`+$10,000 a year in pay`,{bump:10000}],[`−$10,000 a year in pay`,{bump:-10000}],[`Work one more year (to ${p.stop+1})`,{stop:p.stop+1}],[`Stop one year sooner (${p.stop-1})`,{stop:Math.max(C.h.startYear-1,p.stop-1)}]];
+    for(const[label,ov]of vs){const o={[id]:ov},R=calc(C,o),m={A:mon(R,'A'),B:mon(R,'B')},d=X==='A'?['A','B']:['B','A'];
+      rows+=`<tr><td>${esc(p.name)}: ${label}</td><td>${C[id].wrsOn?sg(m[X].w-b0[X].w):'—'}</td><td>${sg(m.A.s-b0.A.s+(two?m.B.s-b0.B.s:0))}</td><td>${sg(endBal(R)-endBal(base),k$)}</td><td>${sg(sustainable(C,o)-susB,k$)}</td></tr>`}}
+  $('#salImp').innerHTML=`<thead><tr><th>Change</th><th>Their WRS /mo</th><th>Household SS /mo</th><th>Savings at end</th><th>Sustainable /yr</th></tr></thead><tbody>${rows}</tbody>`;
+  /* WRS options */
+  let ot='';for(const[id,X]of[['a','A'],['b','B']].slice(0,ids.length)){const x=base[X];if(!x.wr)continue;const O=base[X==='A'?'B':'A'];
+    let r='';for(const[v,t]of OPTS.filter(o=>two||['life','g60','g180'].includes(o[0]))){const R=calc(C,{[id]:{opt:v}}),w=R[X].wr,m=w.m0/fy(R,w.sy),sv=v==='c75'||v==='r25'?.75:v==='c100'||v==='c180'?1:0;
+      r+=`<tr class="${v===x.opt?'hl':''}"><td>${t}</td><td>${w.optF.toFixed(3)}</td><td>${d0(m)}</td><td>${!two?(v[0]==='g'?'beneficiary, rest of guarantee':'$0'):sv?d0(m*sv):v[0]==='g'?'rest of guarantee':'$0'}</td><td>${R.dep===null?k$(endBal(R)):'out '+R.dep}</td></tr>`}
+    ot+=`<h3>${esc(x.p.name)} — starts at ${mo(x.wr.ageM)}${two?`, ${esc(O.p.name)} ${(x.wr.spAge).toFixed(1)}`:''}</h3><div class="scroll"><table><thead><tr><th>Option</th><th>Factor</th><th>Monthly, today</th><th>To survivor</th><th>Savings at end</th></tr></thead><tbody>${r}</tbody></table></div>`}
+  $('#optT').innerHTML=ot||'<p class="note">Neither of you has a WRS pension switched on.</p>';
+  /* claim matrix */
+  const ages=[62,64,66,67,68,70];
+  if(!two){h=`<thead><tr><th>${esc(names[0])} claims at</th>${ages.map(a=>`<th>${a}</th>`).join('')}</tr></thead><tbody><tr><th>Savings at end</th>${ages.map(a=>{const R=calc(C,{a:{ssA:a,ssM:0}});return `<td class="${a===C.a.ssA&&!+C.a.ssM?'cur':''} ${R.dep!==null?'lo':''}">${R.dep===null?k$(endBal(R)):'out '+R.dep}</td>`}).join('')}</tr></tbody>`;$('#mxClaim').innerHTML=h;return}
+  h=`<thead><tr><th>${esc(names[0])} ↓ / ${esc(names[1])} →</th>${ages.map(a=>`<th>${a}</th>`).join('')}</tr></thead><tbody>`;
+  for(const aa of ages){h+=`<tr><th>${aa}</th>`;for(const ab of ages){const R=calc(C,{a:{ssA:aa,ssM:0},b:{ssA:ab,ssM:0}});const cur=aa===C.a.ssA&&!+C.a.ssM&&ab===C.b.ssA&&!+C.b.ssM;h+=`<td class="${cur?'cur':''} ${R.dep!==null?'lo':''}">${R.dep===null?k$(endBal(R)):'out '+R.dep}</td>`}h+='</tr>'}
+  $('#mxClaim').innerHTML=h+'</tbody>';
+}
+syncInputs();
+}
+</script>
+</body></html>
