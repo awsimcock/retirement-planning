@@ -75,4 +75,7 @@ It's a planning tool, not advice. Confirm with ETF's benefit estimate and your S
 
 ## Development
 
-The whole app is one self-contained file, `index.html`, with no build step and no dependencies apart from Google Fonts. GitHub Pages serves it from the `main` branch root.
+There is no build step. GitHub Pages serves the `main` branch root.
+
+- `index.html` is the calculator: one self-contained file with no dependencies apart from Google Fonts.
+- `guide.html` is this README shown as a web page, linked from the top of the calculator. It reads `README.md` when it loads, so editing the README updates the guide page too.
