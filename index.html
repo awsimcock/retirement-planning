@@ -112,7 +112,7 @@ footer{color:var(--mute);font-size:14px}footer ul{padding-left:20px;margin:0 0 8
 <label><span>Tax on pensions, SS, withdrawals (%)</span><input type="number" step="0.5" data-k="tax"></label>
 <label><span>Tax on a paycheck, incl. FICA (%)</span><input type="number" step="0.5" data-k="wageTax"></label>
 </div>
-<p class="hint">Spending starts when the first person stops working. With two people, a paycheck from whoever is still working counts toward it, after tax and after that person's savings.</p>
+<p class="hint">Spending starts when the first person stops working. With two people, a paycheck from whoever is still working counts toward it, after tax, after that person's saved %, and after the extra yearly savings (capped at their take-home pay).</p>
 <h3>Other income</h3>
 <div class="row three">
 <label><span>$/yr, today's $</span><input type="number" data-k="othAmt"></label>
@@ -199,6 +199,7 @@ footer{color:var(--mute);font-size:14px}footer ul{padding-left:20px;margin:0 0 8
 <li>Annual timing: annuity adjustments and COLAs apply once a year. Delayed credits are counted at once rather than the following January.</li>
 <li>Social Security not modeled: the earnings test for claiming early while working (flagged when it applies), children's and divorced-spouse benefits, and the family maximum. A survivor is assumed to switch to the survivor benefit when they claim, or the year after the death if later; the strategy of taking one benefit first and switching to the other later isn't modeled.</li>
 <li>Taxes: one flat tax rate for pensions, Social Security and withdrawals, and one for paychecks including FICA. There are no brackets, no Social Security taxability formula, no Wisconsin exemptions, no required minimum distributions and no Roth versus pre-tax split. Medicare premiums aren't included.</li>
+<li>Savings: saved % of pay and extra yearly savings add together. Once one person has retired, both come out of the working person's take-home pay, and the extra amount is capped at that pay.</li>
 <li>Household: each person lives through December 31 of their plan-to year. Spending is constant in today's dollars and drops to the percentage you set after the first death. Cash flows are annual and land mid-year.</li>
 </ul>
 <p>Confirm with ETF's and SSA's own estimates before deciding. <a href="https://etf.wi.gov/publications/et4107">ETF ET-4107</a> · <a href="https://etf.wi.gov/publications/et4117">ETF ET-4117 (annuity options)</a> · <a href="https://www.ssa.gov/myaccount/">my Social Security</a> · <a href="https://www.ssa.gov/oact/cola/AWI.html">SSA wage index</a></p>
@@ -336,11 +337,12 @@ function calc(S,o={}){
   let bal=+h.bal||0,dep=null,othF=null;const out=[];
   for(let y=Y0;y<=endY;y++){
     const F=(1+i)**(y-Y0),alA=y<=A.deathY,alB=two&&y<=B.deathY;
-    let contrib=0,netPay=0,anyWork=0;
+    let contrib=0,netPay=0,anyWork=0,maxOv=0;
     for(const X of P){if(y>X.deathY)continue;const r=X.byY[y];if(!r||!r.m)continue;anyWork=Math.max(anyWork,r.m);
       contrib+=r.sal*r.m/12*X.p.savePct/100;
-      const ov=Math.max(0,Math.min(y*12+r.m,(y+1)*12)-Math.max(y*12,first));netPay+=r.sal/12*ov*Math.max(0,1-wt-X.p.savePct/100)}
-    contrib+=(+h.contrib||0)*F*anyWork/12;
+      const ov=Math.max(0,Math.min(y*12+r.m,(y+1)*12)-Math.max(y*12,first));maxOv=Math.max(maxOv,ov);netPay+=r.sal/12*ov*Math.max(0,1-wt-X.p.savePct/100)}
+    /* extra savings: before anyone retires it's outside the spending model; once someone has retired it comes out of the working person's take-home pay, capped at that pay */
+    const ex=(+h.contrib||0)*F/12,exRet=Math.min(netPay,ex*Math.min(maxOv,anyWork));contrib+=ex*Math.max(0,anyWork-maxOv)+exRet;netPay-=exRet;
     const wa=wrsPay(A,B,y,two),wb=two?wrsPay(B,A,y,two):0;
     let sa=0,sb=0;
     if(!two)sa=alA?ssOwn(A,y,CP):0;
