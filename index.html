@@ -399,7 +399,7 @@ function personHTML(id){const P=`data-p="${id}"`;return `
 <label><span>Salary this year ($)</span><input type="number" ${P} data-k="sal0"></label>
 <label><span>Raise (%/yr)</span><input type="number" step="0.1" ${P} data-k="raise"></label>
 <label><span>Saved (% of pay, incl. match)</span><input type="number" step="0.5" ${P} data-k="savePct"></label></div>
-<p class="hint">Grey numbers are projected from the raise. Type over any year to set it exactly. Months = months worked that year. Untick WRS or SS for a year that wasn't covered.</p>
+<p class="hint">The table runs from this year through your “Last year working.” Change that year and rows are added or removed right away; salaries you typed are kept. Grey numbers are projected from the raise. Type over any year to set it exactly. Months = months worked that year. Untick WRS or SS for a year that wasn't covered.</p>
 <div class="scroll"><table class="salT"><thead><tr><th>Year</th><th>Age</th><th>Salary ($)</th><th>Months</th><th>WRS</th><th>SS</th></tr></thead><tbody id="sal-${id}"></tbody></table></div>
 <div class="btns"><button class="ghost" type="button" data-clr="${id}">Clear typed salaries</button></div></div></details>
 <details class="sec" open><summary>Wisconsin Retirement System</summary><div class="body">
