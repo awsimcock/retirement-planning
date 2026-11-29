@@ -6,6 +6,8 @@ A free, browser-only retirement calculator for Wisconsin Retirement System (WRS)
 
 Nothing you type or import leaves your browser. There is no server, no tracking and no account.
 
+> **Not in WRS?** Untick "Earns a WRS pension" for each person and the calculator works as a plain Social Security and savings planner. The WRS inputs and results drop out, and everything else works the same.
+
 ## What it does
 
 - Keeps three dates separate for each person: the last year you work, the month your WRS pension starts, and the month you claim Social Security.
