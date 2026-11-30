@@ -1,6 +1,8 @@
 # WRS Retirement Calculator
 
-A free, browser-only retirement calculator for Wisconsin Retirement System (WRS) members. It projects a WRS pension, Social Security and personal retirement savings year by year, in today's dollars, for one person or a couple.
+A free, browser-only calculator for retirement planning. It projects income from a pension, Social Security and retirement savings year by year, in today's dollars, for one person or a couple. It can model a Wisconsin Retirement System (WRS) pension using the published formula, or leave the pension out for a plain Social Security and retirement savings plan.
+
+It's an independent personal project, not an official tool of ETF, SSA or any employer.
 
 **Use it:** https://awsimcock.github.io/retirement-planning/ · **What's new:** [changelog](changelog.html)
 
