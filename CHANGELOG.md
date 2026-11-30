@@ -5,7 +5,8 @@ What's changed in the WRS Retirement Calculator, newest first. ← [Back to the 
 ## 3.3 — November 30, 2026
 
 **Changed**
-- **Guide introduction:** it now describes the calculator as a general retirement planning tool instead of one for WRS members. It also notes that it's an independent personal project, not an official ETF or SSA tool.
+- **Guide introduction:** it now describes the calculator as a general retirement planning tool and what it helps you decide, instead of addressing WRS members. It also notes that it's an independent personal project, not an official ETF or SSA tool.
+- **Wording:** "Unvested members" in the calculation notes now reads "anyone not vested".
 
 ## 3.2 — November 30, 2026
 
