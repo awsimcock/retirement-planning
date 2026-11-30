@@ -30,6 +30,9 @@ header p{color:var(--mute);margin:0;max-width:70ch}
 .viewTabs button span{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;border:1.5px solid currentColor;font-size:14px;flex:none}
 .viewTabs button[aria-selected=true]{background:var(--acc);color:var(--bg)}
 @media(max-width:600px){.viewTabs button{font-size:15px}}
+.compact{padding-bottom:12px}.compact .hint{margin:6px 0 0}.btns.tight{margin-top:0;gap:6px}
+details.mini{margin-top:8px}details.mini>summary{cursor:pointer;font-size:13px;color:var(--acc);min-height:32px;display:flex;align-items:center}details.mini[open]>summary{margin-bottom:6px}
+.resBar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:0 0 14px;padding-bottom:12px;border-bottom:1px solid var(--line)}.resBar .hint{margin:0}
 .peek{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 14px;background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin-bottom:12px;font-size:15px}
 .peek b{font-family:"Red Hat Display",sans-serif;font-size:19px}
 .peek button{min-height:40px;padding:8px 12px}
@@ -111,14 +114,12 @@ footer{color:var(--mute);font-size:14px}footer ul{padding-left:20px;margin:0 0 8
 <div class="grid">
 <aside id="inp" role="tabpanel" aria-labelledby="vt-in">
 <div class="peek" id="peek"></div>
-<details class="sec" id="saveSec"><summary>Save, load and share</summary><div class="body">
-<div id="sampleNote"><p class="hint" style="margin-top:0;color:var(--ink)">You’re looking at sample numbers. Clear them to start with blank amounts, or open a scenario file you saved.</p><div class="btns" style="margin:8px 0 14px"><button type="button" id="clr">Clear sample data</button></div></div>
-<p class="hint" style="margin-top:0">Your inputs are kept in this browser only. Anyone else who opens the link sees the sample numbers. </p>
-<div class="btns"><button type="button" id="pdf" class="ghost">Save PDF report</button><button type="button" id="dl" class="ghost">Save scenario file</button><label class="ghostBtn" tabindex="0">Open scenario file<input type="file" id="ul" accept=".json,application/json" hidden></label></div>
-<p class="hint" id="fileMsg">The PDF report has your inputs, the charts and every results table. The scenario file saves everything, including both earnings records, as a .json file you can keep, back up or open on another device. If your viewer can't save files, use Copy below.</p>
-<div class="btns"><button type="button" id="cpy" class="ghost">Copy our scenario</button><button type="button" class="ghost" id="ld">Load pasted scenario</button><button type="button" class="ghost" id="rst">Reset to sample</button></div>
-<textarea id="io" style="margin-top:10px;min-height:90px" placeholder="Paste a copied scenario here, then press Load" aria-label="Scenario text"></textarea>
-<p class="hint" id="ioMsg"></p>
+<details class="sec" id="saveSec" open><summary>Save, load and share</summary><div class="body compact">
+<p class="hint" id="sampleNote" style="margin:0 0 8px;color:var(--ink)">You’re looking at sample numbers. Clear them to start with your own, or open a scenario file you saved.</p>
+<div class="btns tight"><button type="button" id="clr">Clear sample data</button><button type="button" class="ghost" id="rst">Reset to sample</button><button type="button" id="dl" class="ghost">Save scenario file</button><label class="ghostBtn" tabindex="0">Open scenario file<input type="file" id="ul" accept=".json,application/json" hidden></label></div>
+<p class="hint" id="fileMsg">Inputs stay in this browser only. A scenario file saves everything, including earnings records, to keep or open on another device.</p>
+<details class="mini"><summary>Copy or paste as text instead</summary><div class="btns tight"><button type="button" id="cpy" class="ghost">Copy our scenario</button><button type="button" class="ghost" id="ld">Load pasted scenario</button></div>
+<textarea id="io" style="margin-top:8px;min-height:70px" placeholder="Paste a copied scenario here, then press Load" aria-label="Scenario text"></textarea><p class="hint" id="ioMsg"></p></details>
 </div></details>
 <label class="chk" style="background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:0 14px;margin-bottom:12px"><input type="checkbox" data-k="two"> Include a spouse or partner</label>
 <div class="tabs" role="tablist" id="tabs"><button type="button" role="tab" id="tab-a" aria-selected="true"></button><button type="button" role="tab" id="tab-b" aria-selected="false"></button></div>
@@ -165,6 +166,7 @@ footer{color:var(--mute);font-size:14px}footer ul{padding-left:20px;margin:0 0 8
 
 <section id="res" role="tabpanel" aria-labelledby="vt-res" hidden>
 <div class="panel">
+<div class="resBar"><button type="button" id="pdf" class="ghost">Save PDF report</button><span class="hint" id="pdfMsg">Your inputs, the charts and every results table in one printable file.</span></div>
 <div class="tl" id="tl"></div>
 <div class="kpis" id="kpis"></div>
 <h2>Household income after tax, today's dollars</h2>
@@ -514,10 +516,11 @@ $('#dl').onclick=async()=>{const msg=$('#fileMsg');try{const c=clean(),nm=[c.a.n
 $('#ul').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(!f)return;f.text().then(t=>{try{loadScenario(JSON.parse(t));$('#fileMsg').textContent=`Opened ${f.name}.`}catch(err){$('#fileMsg').textContent=`${f.name} isn’t a saved scenario file.`}})});
 document.querySelector('.ghostBtn').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();$('#ul').click()}});
 $('#sugBtn').onclick=()=>{S.h={...S.h,...SUG_H};S.a={...S.a,...SUG_P};S.b={...S.b,...SUG_P};syncInputs();$('#sugBtn').textContent='Suggested defaults applied';setTimeout(()=>{$('#sugBtn').textContent='Use suggested defaults'},2500)};
-$('#rst').onclick=()=>{S=fresh();syncInputs();$('#ioMsg').textContent='Reset to the sample.'};
-$('#clr').onclick=()=>{const blankP=p=>({...p,...SUG_P,sal0:0,past:'',pre:0,post:0,mpBal:0,acBal:0,acAmt:0,hist:'',sal:{}});
+$('#rst').onclick=()=>confirm2($('#rst'),'Reset to sample',()=>{S=fresh();syncInputs();$('#fileMsg').textContent='Sample numbers restored.'});
+function confirm2(btn,label,go){if(S.sample||btn.dataset.armed){btn.dataset.armed='';btn.textContent=label;go();return}btn.dataset.armed='1';btn.textContent='Click again to replace your inputs';setTimeout(()=>{btn.dataset.armed='';btn.textContent=label},4000)}
+$('#clr').onclick=()=>confirm2($('#clr'),'Clear sample data',()=>{const blankP=p=>({...p,...SUG_P,sal0:0,past:'',pre:0,post:0,mpBal:0,acBal:0,acAmt:0,hist:'',sal:{}});
   S={...S,h:{...S.h,...SUG_H,bal:0,contrib:0,spend:0,othAmt:0},a:blankP(S.a),b:blankP(S.b),sample:false};syncInputs();
-  $('#fileMsg').textContent='Sample amounts cleared. Enter your own salaries, earnings records, retirement savings and spending. Names and dates were kept, and assumptions were set to the suggested defaults.'};
+  $('#fileMsg').textContent='Sample amounts cleared. Enter your own salaries, earnings records, retirement savings and spending. Names and dates were kept, and assumptions were set to the suggested defaults.'});
 
 /* ---------- view tabs ---------- */
 function setMain(v,scroll){const r=v==='res';$('#inp').hidden=r;$('#res').hidden=!r;$('#vt-in').setAttribute('aria-selected',!r);$('#vt-res').setAttribute('aria-selected',r);
@@ -589,7 +592,7 @@ async function makeReport(){
   const nm=names.join('-').replace(/[^A-Za-z0-9-]+/g,'').slice(0,40)||'plan',d=new Date();
   return{doc,name:`retirement-report-${nm}-${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}.pdf`}}finally{if(wasHidden){$('#res').hidden=true;$('#inp').hidden=false}}
 }
-$('#pdf').onclick=async()=>{const msg=$('#fileMsg'),btn=$('#pdf');btn.disabled=true;msg.textContent='Building the PDF…';
+$('#pdf').onclick=async()=>{const msg=$('#pdfMsg'),btn=$('#pdf');btn.disabled=true;msg.textContent='Building the PDF…';
   try{const{doc,name}=await makeReport();
     if(dlCap){try{await dlCap.save({filename:name,data:doc.output('arraybuffer')});msg.textContent=`Saved ${name}.`}catch(err){const c=err&&err.code;msg.textContent=c==='declined'?'Save cancelled.':c==='rate_limited'?'A save prompt is already open; try again in a moment.':'This viewer can’t save files.'}}
     else{doc.save(name);msg.textContent=`Saved ${name} to your downloads.`}
@@ -688,7 +691,6 @@ function renderSlow(){
   $('#mxClaim').innerHTML=h+'</tbody>';
 }
 syncInputs();
-if(S.sample)$('#saveSec').open=true;
 }
 </script>
 </body></html>

@@ -2,6 +2,15 @@
 
 What's changed in the WRS Retirement Calculator, newest first. ← [Back to the guide](guide.html)
 
+## 3.4 — November 30, 2026
+
+**Changed**
+- **"Save, load and share" is smaller and always open.** Clear sample data, Reset to sample, Save scenario file and Open scenario file sit in one row. Copy and paste moved into a small "Copy or paste as text instead" section.
+- **"Save PDF report" moved** to the top of the results tab.
+
+**Added**
+- **"Reset to sample"** sits next to "Clear sample data." Once you've entered your own numbers, both ask for a second click before replacing your inputs.
+
 ## 3.3 — November 30, 2026
 
 **Changed**

@@ -32,7 +32,7 @@ Nothing you type or import leaves your browser. There is no server, no tracking 
 
 The calculator has two tabs: **1 · Enter your information** (where it opens) and **2 · See your results**. A strip at the top of the information tab shows sustainable spending as you type, and "See your results →" at the bottom switches tabs. A link ending in `#results` opens straight to the results.
 
-1. **Clear the sample numbers.** "Save, load and share" is the first box on the left. Press "Clear sample data" to start with blank amounts, or "Open scenario file" to load one you saved.
+1. **Clear the sample numbers.** "Save, load and share" is the first box, and it's always open. Press "Clear sample data" to start with blank amounts, "Reset to sample" to bring the examples back, or "Open scenario file" to load one you saved. Once you've entered your own numbers, both clear and reset ask for a second click so you don't lose them by accident.
 1. **Choose one or two people.** Tick "Include a spouse or partner" to plan as a couple.
 2. **Enter the dates for each person.** Add the birth date and plan-to age, then the last year working and the Social Security claim age. The WRS pension starts right after the last year working unless you untick that and choose a later age.
 3. **Fill in the salary table.** Grey numbers are projections; type over any year. Set the months worked in the final year.
@@ -148,9 +148,9 @@ If ETF or SSA publishes new figures (each October for Social Security), update t
 ## Saving and sharing
 
 - **Saving:** inputs are kept in your browser's local storage on that device.
-- **PDF report:** "Save PDF report" under "Save, load and share" builds a printable PDF of the current plan. It includes the headline results, both charts, warnings, every input (salary tables and earnings history too), and all the results tables down to the year-by-year detail. It contains your salaries and earnings, so share it with care.
+- **PDF report:** "Save PDF report," at the top of the results tab, builds a printable PDF of the current plan. It includes the headline results, both charts, warnings, every input (salary tables and earnings history too), and all the results tables down to the year-by-year detail. It contains your salaries and earnings, so share it with care.
 - **Scenario files:** under "Save, load and share," "Save scenario file" downloads everything, including both earnings records, as a `.json` file named with your names and the date. "Open scenario file" loads one back. Use files to keep several what-if versions, back up your inputs, or move them to another device. They contain salaries and earnings, so keep them private.
-- **Copy and paste:** "Copy our scenario" and "Load pasted scenario" do the same through text, for viewers that block downloads.
+- **Copy and paste:** "Copy or paste as text instead," inside "Save, load and share," does the same through text, for viewers that block downloads.
 - **Sharing:** send the link. Everyone who opens it starts with sample numbers and keeps their own data in their own browser.
 
 ## Development
