@@ -107,6 +107,7 @@ It's a planning tool, not advice. Confirm with ETF's benefit estimate and your S
 ## Saving and sharing
 
 - **Saving:** inputs are kept in your browser's local storage on that device.
+- **PDF report:** "Save PDF report" under "Save and share" builds a printable PDF of the current plan. It includes the headline results, both charts, warnings, every input (salary tables and earnings history too), and all the results tables down to the year-by-year detail. It contains your salaries and earnings, so share it with care.
 - **Scenario files:** under "Save and share," "Save scenario file" downloads everything, including both earnings records, as a `.json` file named with your names and the date. "Open scenario file" loads one back. Use files to keep several what-if versions, back up your inputs, or move them to another device. They contain salaries and earnings, so keep them private.
 - **Copy and paste:** "Copy our scenario" and "Load pasted scenario" do the same through text, for viewers that block downloads.
 - **Sharing:** send the link. Everyone who opens it starts with sample numbers and keeps their own data in their own browser.
@@ -115,6 +116,6 @@ It's a planning tool, not advice. Confirm with ETF's benefit estimate and your S
 
 There is no build step. GitHub Pages serves the `main` branch root.
 
-- `index.html` is the calculator: one self-contained file with no dependencies apart from Google Fonts.
+- `index.html` is the calculator: one self-contained file. Its only outside dependencies are Google Fonts and, loaded only when you save a PDF, jsPDF 2.5.2 and jsPDF-AutoTable 3.8.4 from jsDelivr.
 - `guide.html` is this README shown as a web page, linked from the top of the calculator. It reads `README.md` when it loads, so editing the README updates the guide page too.
 - `changelog.html` shows `CHANGELOG.md` the same way.

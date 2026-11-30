@@ -2,6 +2,12 @@
 
 What's changed in the WRS Retirement Calculator, newest first. ← [Back to the guide](guide.html)
 
+## 2.6 — November 29, 2026
+
+**Added**
+- **PDF report:** "Save PDF report" under "Save and share" creates a printable report of the current plan. It has the headline results, both charts, warnings, all inputs (including salary tables and earnings history) and every results table, with page numbers.
+- **Save confirmation:** on the Claude-hosted page, scenario files and PDFs are saved through the viewer, which asks you to confirm.
+
 ## 2.5 — November 29, 2026
 
 **Added**

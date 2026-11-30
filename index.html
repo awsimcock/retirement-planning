@@ -137,8 +137,8 @@ footer{color:var(--mute);font-size:14px}footer ul{padding-left:20px;margin:0 0 8
 
 <details class="sec"><summary>Save and share</summary><div class="body">
 <p class="hint" style="margin-top:0">Your inputs are kept in this browser only. Anyone else who opens the link sees the sample numbers. A scenario copied from the single-person calculator can be pasted here too; it loads as the first person.</p>
-<div class="btns"><button type="button" id="dl">Save scenario file</button><label class="ghostBtn" tabindex="0">Open scenario file<input type="file" id="ul" accept=".json,application/json" hidden></label></div>
-<p class="hint" id="fileMsg">Saves everything, including both earnings records, as a .json file you can keep, back up or open on another device. If your viewer can't save files, use Copy below.</p>
+<div class="btns"><button type="button" id="pdf">Save PDF report</button><button type="button" id="dl" class="ghost">Save scenario file</button><label class="ghostBtn" tabindex="0">Open scenario file<input type="file" id="ul" accept=".json,application/json" hidden></label></div>
+<p class="hint" id="fileMsg">The PDF report has your inputs, the charts and every results table. The scenario file saves everything, including both earnings records, as a .json file you can keep, back up or open on another device. If your viewer can't save files, use Copy below.</p>
 <div class="btns"><button type="button" id="cpy" class="ghost">Copy our scenario</button><button type="button" class="ghost" id="ld">Load pasted scenario</button><button type="button" class="ghost" id="rst">Reset to sample</button></div>
 <textarea id="io" style="margin-top:10px;min-height:90px" placeholder="Paste a copied scenario here, then press Load" aria-label="Scenario text"></textarea>
 <p class="hint" id="ioMsg"></p>
@@ -490,6 +490,70 @@ $('#dl').onclick=async()=>{const msg=$('#fileMsg');try{const c=clean(),nm=[c.a.n
 $('#ul').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(!f)return;f.text().then(t=>{try{loadScenario(JSON.parse(t));$('#fileMsg').textContent=`Opened ${f.name}.`}catch(err){$('#fileMsg').textContent=`${f.name} isn’t a saved scenario file.`}})});
 document.querySelector('.ghostBtn').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();$('#ul').click()}});
 $('#rst').onclick=()=>{S=fresh();syncInputs();$('#ioMsg').textContent='Reset to the sample.'};
+
+/* ---------- PDF report ---------- */
+const JSPDF='https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js',ATAB='https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.4/dist/jspdf.plugin.autotable.min.js';
+const loadJs=src=>new Promise((ok,no)=>{const e=document.createElement('script');e.src=src;e.onload=ok;e.onerror=no;document.head.append(e)});
+const pdfTxt=t=>String(t??'').replace(/[−–—]/g,'-').replace(/→/g,'->').replace(/←/g,'<-').replace(/[↓⚠]/g,'').replace(/[“”]/g,'"').replace(/[‘’]/g,"'").replace(/×/g,'x').replace(/·/g,'|').replace(/…/g,'...').replace(/\s+/g,' ').replace(/[^\x20-\x7e\xa0-\xff]/g,'').trim();
+function svgPng(svg,light){return new Promise((ok,no)=>{const W=svg.clientWidth||800,H=svg.clientHeight||300,cs=getComputedStyle(document.documentElement);
+  let x=new XMLSerializer().serializeToString(svg).replace(/var\(--([a-z]+)\)/g,(m,n)=>light[n]||cs.getPropertyValue('--'+n).trim()||'#888');
+  x=x.replace('<svg',`<svg width="${W}" height="${H}" style="font-family:Helvetica,Arial,sans-serif"`).replace(/class="tk"/g,`class="tk" fill="${light.mute}" font-size="12"`).replace(/class="grid-l"/g,`class="grid-l" stroke="${light.line}"`).replace(/visibility="visible"/g,'visibility="hidden"');
+  const img=new Image();img.onload=()=>{const c=document.createElement('canvas');c.width=W*2;c.height=H*2;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(img,0,0,c.width,c.height);ok({url:c.toDataURL('image/png'),W,H})};img.onerror=no;
+  img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(x)})}
+async function makeReport(){
+  if(!(window.jspdf&&window.jspdf.jsPDF&&window.jspdf.jsPDF.API.autoTable)){await loadJs(JSPDF);await loadJs(ATAB)}
+  renderSlow();
+  const C=clean(),R=calc(C),two=R.two,PP=R.P,{jsPDF}=window.jspdf,doc=new jsPDF({unit:'pt',format:'letter'}),PW=612,PH=792,M=40,CW=PW-2*M;
+  const light={ink:'#111111',mute:'#555555',line:'#dddddd',bad:'#c0392b'};let y=M;
+  const need=h=>{if(y+h>PH-M-20){doc.addPage();y=M}};
+  const h1=t=>{need(40);doc.setFont('helvetica','bold');doc.setFontSize(20);doc.setTextColor(11,20,51);doc.text(pdfTxt(t),M,y+16);y+=28};
+  const h2=t=>{need(36);doc.setFont('helvetica','bold');doc.setFontSize(13);doc.setTextColor(11,20,51);doc.text(pdfTxt(t),M,y+12);y+=20};
+  const para=(t,sz=9,col=[60,60,60])=>{doc.setFont('helvetica','normal');doc.setFontSize(sz);doc.setTextColor(...col);for(const l of doc.splitTextToSize(pdfTxt(t),CW)){need(sz+3);doc.text(l,M,y+sz);y+=sz+3}y+=4};
+  const tbl=(opt)=>{doc.autoTable({startY:y,margin:{left:M,right:M},theme:'grid',styles:{fontSize:8,cellPadding:3,lineColor:[221,221,221],textColor:[30,30,30]},headStyles:{fillColor:[11,20,51],textColor:255,fontStyle:'bold'},
+    didParseCell:d=>{d.cell.text=d.cell.text.map(pdfTxt)},...opt});y=doc.lastAutoTable.finalY+14};
+  const kv=(rows,head)=>tbl({head:[head||['Item','Value']],body:rows.map(r=>r.map(pdfTxt)),columnStyles:{0:{cellWidth:CW*0.45}}});
+  const fromDom=(sel,title)=>{const el=typeof sel==='string'?document.querySelector(sel):sel;if(!el||!el.rows||!el.rows.length)return;if(title)h2(title);tbl({html:el})};
+  const names=PP.map(X=>X.p.name),today=new Date().toLocaleDateString('en-US',{year:'numeric',month:'long',day:'numeric'});
+  /* page 1: summary */
+  h1('Retirement plan: '+names.join(' & '));
+  para(`Prepared ${today} with the WRS Retirement Calculator. All amounts are in today's dollars unless marked nominal. Planning estimate only; confirm with ETF and SSA before deciding.`+(S.sample?' These are the SAMPLE numbers, not real data.':''));
+  for(const el of document.querySelectorAll('#tl > span'))if(!el.querySelector('.sample'))para(el.textContent,9,[30,30,30]);
+  h2('Headline results');
+  kv([...document.querySelectorAll('#kpis .kpi')].map(k=>[k.querySelector('b').textContent,k.querySelector('.kv').textContent+' - '+k.querySelector('small').textContent]),['Result','Value']);
+  for(const[id,title,leg]of[['#f1',"Household income after tax, today's dollars",true],['#f2',"Savings balance, today's dollars",false]]){
+    const im=await svgPng(document.querySelector(id+' svg'),light),w=CW,hh=w*im.H/im.W;need(hh+40);h2(title);
+    if(leg){doc.setFontSize(8);doc.setFont('helvetica','normal');let x=M;const L=[['wa',`${names[0]} WRS`],['wb',`${names[1]||''} WRS`],['sa',`${names[0]} SS`],['sb',`${names[1]||''} SS`],['pay','Paycheck'],['wd','From savings'],['oth','Other']].filter(l=>two||!['wb','sb'].includes(l[0]));
+      const cs=getComputedStyle(document.documentElement);for(const[c,t]of L){const hex=cs.getPropertyValue('--'+c).trim();doc.setFillColor(hex);doc.rect(x,y,8,8,'F');doc.setTextColor(60,60,60);doc.text(pdfTxt(t),x+11,y+7);x+=doc.getTextWidth(pdfTxt(t))+24}doc.text('Dashed line = spending',x,y+7);y+=14}
+    doc.addImage(im.url,'PNG',M,y,w,hh);y+=hh+12}
+  const W2=[...document.querySelectorAll('#warns li')].map(l=>l.textContent);if(W2.length){h2('Warnings and notes');for(const w of W2)para('- '+w,9,[30,30,30])}
+  /* inputs */
+  doc.addPage();y=M;h1('Inputs');
+  for(const X of PP){const p=X.p,w=X.wr;h2(p.name);
+    kv([['Born',`${p.by}-${String(p.bm).padStart(2,'0')}-${String(p.bday).padStart(2,'0')}`],['Plan to age',p.plan],['Last year working',p.stop],['Social Security claim age',`${p.ssA} y ${+p.ssM||0} m`],
+      ['Salary this year',d0(p.sal0)],['Raise per year',p.raise+'%'],['Saved (% of pay, incl. match)',p.savePct+'%'],['Earns a WRS pension',p.wrsOn?'Yes':'No'],
+      ...(p.wrsOn?[['WRS starts at age',`${p.wrsA} y ${+p.wrsM||0} m`],['Category',p.cat==='pro'?'Protective, with SS':'General / teacher'],['First employed under WRS',p.hire],['Service before 2000 / since',`${p.pre} / ${p.post} yrs`],['Past best WRS earnings',p.past||'-'],['Payment option',OPTN[X.opt||p.opt]],
+        ['Money purchase balance / rate / interest',+p.mpBal?`${d0(p.mpBal)} / ${p.mpRate}% / ${p.mpInt}%`:'-'],['Additional contributions',+p.acBal||+p.acAmt?`${d0(+p.acBal||0)} now + ${d0(+p.acAmt||0)}/yr at ${p.acRate}%, paid as ${p.acPay==='life'?'monthly for life':p.acPay==='certain'?`monthly for ${p.acN} months`:'lump sum at '+p.acLumpA}`:'-']]:[]),
+      ['Earnings years on record',`${X.ss.n} (credits ${X.ss.credits})`]]);
+    const rows=salRows(C.h,p);if(rows.length){need(40);para(`${p.name}: salary by year (entered = typed over the projection)`,9,[30,30,30]);tbl({head:[['Year','Age','Salary','Entered?','Months','WRS','SS']],body:rows.map(r=>[r.y,r.age,d0(r.sal),r.typed?'entered':'projected',r.m,p.wrsOn?(r.w?'yes':'no'):'-',r.s?'yes':'no'])})}
+    const E=Object.keys(X.H.earn).sort().map(y=>[y,d0(X.H.earn[y])]);if(E.length){need(40);para(`${p.name}: Social Security earnings history used`,9,[30,30,30]);const body=[];for(let i=0;i<E.length;i+=3)body.push([...(E[i]||['','']),...(E[i+1]||['','']),...(E[i+2]||['',''])]);tbl({head:[['Year','Earnings','Year','Earnings','Year','Earnings']],body})}}
+  const h=C.h;h2('Household and assumptions');
+  kv([['Savings now',d0(h.bal)],['Extra saved per year while either works',d0(h.contrib)],['Return while working / in retirement',`${h.rW}% / ${h.rR}%`],['Retirement spending, after tax',d0(h.spend)+'/yr'],...(two?[['Spending after one of you dies',h.survSpend+'%']]:[]),
+    ['Tax on retirement income / paycheck',`${h.tax}% / ${h.wageTax}%`],['Other income',+h.othAmt?`${d0(h.othAmt)}/yr from ${h.othY}${+h.othEnd?' to '+h.othEnd:''}${h.othInf?', rises with inflation':''}`:'-'],
+    ['Inflation / wage growth / WRS adjustment',`${h.infl}% / ${h.wage}% / ${h.adj}%`],['Social Security shortfall modeled',h.hair?`${h.hairP}% paid from ${h.hairY}`:'No'],['First year of salary tables',h.startYear]]);
+  /* results tables */
+  doc.addPage();y=M;h1('Detailed results');
+  fromDom('#wrsT','WRS formula');fromDom('#ssT','Social Security');fromDom('#mxStop','Who stops when: sustainable spending ($/yr, today)');fromDom('#salImp','Salary impacts');
+  for(const t of document.querySelectorAll('#optT table')){const hd=t.closest('.scroll')?.previousElementSibling;fromDom(t,'WRS payment options: '+(hd?hd.textContent:''))}
+  fromDom('#mxClaim','Social Security claim ages: savings left at the end');fromDom('#yrT',"Year-by-year detail (today's dollars)");
+  const n=doc.getNumberOfPages();for(let i=1;i<=n;i++){doc.setPage(i);doc.setFont('helvetica','normal');doc.setFontSize(7.5);doc.setTextColor(120,120,120);doc.text(pdfTxt(`WRS Retirement Calculator | ${today} | Planning estimate, not advice; confirm with ETF and SSA`),M,PH-22);doc.text(`Page ${i} of ${n}`,PW-M,PH-22,{align:'right'})}
+  const nm=names.join('-').replace(/[^A-Za-z0-9-]+/g,'').slice(0,40)||'plan',d=new Date();
+  return{doc,name:`retirement-report-${nm}-${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}.pdf`};
+}
+$('#pdf').onclick=async()=>{const msg=$('#fileMsg'),btn=$('#pdf');btn.disabled=true;msg.textContent='Building the PDF…';
+  try{const{doc,name}=await makeReport();
+    if(dlCap){try{await dlCap.save({filename:name,data:doc.output('arraybuffer')});msg.textContent=`Saved ${name}.`}catch(err){const c=err&&err.code;msg.textContent=c==='declined'?'Save cancelled.':c==='rate_limited'?'A save prompt is already open; try again in a moment.':'This viewer can’t save files.'}}
+    else{doc.save(name);msg.textContent=`Saved ${name} to your downloads.`}
+  }catch(e){console.error(e);msg.textContent='The PDF couldn’t be built. Check your internet connection and try again.'}finally{btn.disabled=false}};
 
 /* ---------- charts ---------- */
 const SER=[['wa','wa'],['wb','wb'],['sa','sa'],['sb','sb'],['netPay','pay'],['wd','wd'],['oth','oth']];
