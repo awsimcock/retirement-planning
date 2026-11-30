@@ -105,6 +105,22 @@ Main things not modeled:
 
 It's a planning tool, not advice. Confirm with ETF's benefit estimate and your SSA Statement before deciding.
 
+## How it's validated
+
+`tests/validate.mjs` checks the calculator against ETF's and SSA's own published numbers. Run `node tests/validate.mjs` (Node 18 or later, no installs). It runs 168 checks, and all pass:
+
+| Area | Checked against | What's tested |
+| --- | --- | --- |
+| Social Security, worked example | [SSA maximum-benefit example](https://www.ssa.gov/oact/cola/examplemax.html) | AIME and starting benefit for a maximum earner retiring in January 2025, 2026 and 2027 at 62, 65, 66, 67 and 70 (all 30 match to the dollar) |
+| Social Security figures | [SSA wage index](https://www.ssa.gov/oact/cola/AWI.html), [bend points](https://www.ssa.gov/oact/cola/bendpoints.html), [2027 fact sheet](https://www.ssa.gov/cola/factsheets/2027.html) | Wage index values, 2025–2027 bend points, taxable maximums and the statutory formula, earnings per credit, the 2027 COLA |
+| Claiming ages | [SSA age reduction](https://www.ssa.gov/benefits/retirement/planner/agereduction.html), [survivor chart](https://www.ssa.gov/benefits/survivors/survivorchartred.html) | Full retirement age and survivor FRA by birth year; 70% at 62, 124% and 128% at 70; spouse 32.5% at 62; survivor 100% at FRA, the 82.5% floor, and $796 per $1,000 at 62 |
+| WRS formula | [ETF ET-4107](https://etf.wi.gov/publications/et4107) sample | Final average earnings $2,500, 25 years, age 59 → factor .952 → $971.64; J&S 100% factor .871 → $896.03 |
+| WRS age reduction | ET-4107 chart | All 77 printed cells (ages 55–65, 5–30 years of service) |
+| WRS rules | [ETF ET-8901](https://etf.wi.gov/publications/et8901) | 70% cap, protective 2.0% multiplier and 0.4%/month reduction, vesting rules |
+| Money purchase and additional contributions | ET-4107 sample; WRS 5% assumed rate | Age-55 factor .00538 → $158.82; a 120-month annuity certain |
+
+If ETF or SSA publishes new figures (each October for Social Security), update the tables at the top of the script in `index.html`, add the new published values to the tests, and run them again.
+
 ## Saving and sharing
 
 - **Saving:** inputs are kept in your browser's local storage on that device.
@@ -120,3 +136,4 @@ There is no build step. GitHub Pages serves the `main` branch root.
 - `index.html` is the calculator: one self-contained file. Its only outside dependencies are Google Fonts and, loaded only when you save a PDF, jsPDF 2.5.2 and jsPDF-AutoTable 3.8.4 from jsDelivr.
 - `guide.html` is this README shown as a web page, linked from the top of the calculator. It reads `README.md` when it loads, so editing the README updates the guide page too.
 - `changelog.html` shows `CHANGELOG.md` the same way.
+- `tests/validate.mjs` runs the calculator's engine straight from `index.html` against published ETF and SSA examples.

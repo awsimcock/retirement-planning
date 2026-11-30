@@ -175,7 +175,7 @@ footer{color:var(--mute);font-size:14px}footer ul{padding-left:20px;margin:0 0 8
 <ul>
 <li>Final average earnings: the three highest years of WRS earnings (not necessarily consecutive) ÷ service in those years ÷ 12.</li>
 <li>Multipliers: General and teacher 1.765% for service before 2000 and 1.6% after; Protective with Social Security 2.165% and 2.0%. The benefit is capped at 70% of final average earnings (65% for protective).</li>
-<li>Early-age reduction: 0.4% a month before 57, then 0.4% less 0.001111% per month of service for each month before 65. Normal age is 65, or 57 with 30 years (54, or 53 with 25, for protective). This matches every cell of ETF's chart and handles partial years.</li>
+<li>Early-age reduction: 0.4% a month before 57, then 0.4% less 0.001111% (0.4% ÷ 360) per month of service for each month before 65. Normal age is 65, or 57 with 30 years (54, or 53 with 25, for protective). This matches every cell of ETF's chart and handles partial years.</li>
 <li>Earliest start is 55 (50 for protective), and never before the month after you leave WRS work.</li>
 <li>Money purchase uses ETF's published age factors. ETF pays the higher of formula or money purchase, then applies the payment-option factor from ET-4107's tables for both ages.</li>
 <li>Additional contributions: the balance grows at the interest rate you enter, plus yearly deposits while in WRS work. They are paid in one of three ways. A life annuity uses ETF's money purchase factor and the pension's option factor, and it's adjusted like the pension. An annuity certain for 24–180 months uses WRS's 5% assumed rate. A lump sum goes into savings at the age you choose. Unvested members get a lump sum. Deposits made after one person has retired come out of the working person's take-home pay.</li>
@@ -185,7 +185,7 @@ footer{color:var(--mute);font-size:14px}footer ul{padding-left:20px;margin:0 0 8
 </ul>
 <h3>Social Security rules applied</h3>
 <ul>
-<li>Benefit amount: covered earnings are capped at each year's taxable maximum and indexed to the national average wage two years before age 62. The top 35 years give the AIME, and the 90/32/15% formula uses that year's bend points. PIA is rounded down to the dime and the benefit down to the dollar.</li>
+<li>Benefit amount: covered earnings are capped at each year's taxable maximum and indexed to the national average wage two years before age 62. The top 35 years give the AIME, and the 90/32/15% formula uses that year's bend points. PIA is rounded down to the dime after each COLA, and the monthly benefit down to the dollar.</li>
 <li>Credits: 40 credits are needed for a retirement benefit, using each year's published earnings per credit.</li>
 <li>Age rules: you reach an age the day before your birthday and must be 62 for the whole month (born on the 1st or 2nd starts a month sooner). Full retirement age comes from your birth year, with January 1 birthdays counted in the year before.</li>
 <li>Claim-age adjustments: early claiming is reduced 5/9% a month for the first 36 months and 5/12% after that. Delayed credits add 8% a year up to 70. COLAs apply from the year you turn 62.</li>
@@ -195,11 +195,12 @@ footer{color:var(--mute);font-size:14px}footer ul{padding-left:20px;margin:0 0 8
 <li>WEP and GPO were repealed in 2025, so no offset is applied for a WRS pension.</li>
 <li>Published figures used: the actual wage index through 2025 ($72,800.33), taxable maximums through 2027 ($192,300), and COLAs through December 2026 (3.6%). Later taxable maximums follow SSA's statutory formula.</li>
 </ul>
+<p>These rules are checked by 168 automated tests against ETF's and SSA's published examples and tables (<code>tests/validate.mjs</code> in the GitHub repository).</p>
 <h3>Assumptions and simplifications</h3>
 <ul>
 <li>Future values: wage growth, inflation (also the future COLA), WRS annuity adjustments and investment returns are fixed rates you enter. Real WRS Core adjustments vary each year and can be reversed down to the original amount, and markets go up and down.</li>
 <li>WRS service: service is months worked ÷ 12, which assumes full-time work. Past best-year earnings are assumed to be full years. Teacher fiscal years are treated as calendar years.</li>
-<li>WRS vesting: people first employed before July 1, 2011 are treated as vested.</li>
+<li>WRS vesting: anyone first employed before July 1, 2011 is treated as vested. That's ETF's rule except for people first hired after 1989 who left before April 24, 1998.</li>
 <li>WRS categories: Executive/elected and Protective without Social Security aren't offered.</li>
 <li>WRS not modeled: Variable Trust Fund (including the Variable half of additional contributions), accelerated payment option, the tax-free return of after-tax additional contributions (all payouts are taxed at the flat rate, which overstates tax a little), annuity certain adjustments (payments are fixed), and sick leave conversion credits (worth checking for state and UW employees).</li>
 <li>Option-factor ages: these are interpolated between ETF's printed ages. Outside member ages 50–70 or spouse 45–65, the nearest printed factor is used with a warning.</li>
@@ -280,9 +281,11 @@ function person(h,p,CP){
   const fac=d<0?1-(Math.min(-d,36)*5/900+Math.max(0,-d-36)*5/1200):1+d*2/300;
   /* initial PIA uses earnings before the claim year; later earnings raise it by automatic recomputation the following January */
   const P0=piaOf(y=>y<cy),PF=piaOf(()=>true),lastE=Math.max(0,...Object.keys(earn).filter(y=>earn[y]>0).map(Number));
-  const piaAt=y=>PF.pia*CP(elig,Math.max(elig,y)),pia0At=y=>P0.pia*CP(elig,Math.max(elig,y));
-  const b0=Math.floor(fl10(pia0At(cy))*fac),bF=Math.floor(fl10(piaAt(cy))*fac),recY=lastE>=cy?lastE+1:Infinity;
-  const ss={aime:PF.aime,b1,b2,pia62:PF.pia,fra,sfra:sfraM(effBy),fac,b0,bF,recY,cy,cAbs,claimM,elig,idx,n:PF.n,credits,piaAt,ssBase,qual:credits>=40};
+  const ip=h.infl/100,step=(base,y)=>{let v=base;for(let k=elig;k<y;k++)v=fl10(v*(1+cola(k,ip)));return v};
+  const piaAt=y=>step(PF.pia,y),pia0At=y=>step(P0.pia,y);
+  const b0=Math.floor(pia0At(cy)*fac),bF=Math.floor(piaAt(cy)*fac),recY=lastE>=cy?lastE+1:Infinity;
+  const benAt=y=>Math.floor((y>=recY?piaAt(y):pia0At(y))*fac);
+  const ss={benAt,aime:PF.aime,b1,b2,pia62:PF.pia,fra,sfra:sfraM(effBy),fac,b0,bF,recY,cy,cAbs,claimM,elig,idx,n:PF.n,credits,piaAt,ssBase,qual:credits>=40};
   /* WRS */
   let wr=null;
   if(p.wrsOn){
@@ -296,7 +299,7 @@ function person(h,p,CP){
     if(sAbs-birthAbs<minA){sAbs=birthAbs+minA;warn.push(`WRS for ${p.name} can't start before age ${minA/12}.`)}
     const ageM=sAbs-birthAbs;let f,nra;
     if(prot){nra=(svc>=25?53:54)*12;f=ageM>=nra?1:1-0.004*(nra-ageM)}
-    else{nra=(svc>=30?57:65)*12;if(ageM>=nra)f=1;else{const m1=Math.max(0,684-ageM),m2=Math.max(0,780-Math.max(ageM,684)),per=Math.max(0,0.004-0.00001111*svc*12);f=1-0.004*m1-per*m2}}
+    else{nra=(svc>=30?57:65)*12;if(ageM>=nra)f=1;else{const m1=Math.max(0,684-ageM),m2=Math.max(0,780-Math.max(ageM,684)),per=Math.max(0,0.004-0.004/360*svc*12);f=1-0.004*m1-per*m2}}
     f=Math.max(0,f);const formula=raw*f;
     let mp=0;if(+p.mpBal>0){let b=+p.mpBal;const r=p.mpInt/100;for(const row of rows)if(row.w)b=b*(1+r)+row.sal*row.m/12*p.mpRate/100;b*=(1+r)**Math.max(0,(sAbs-termAbs)/12);mp=b*lin(MPF,ageM/12,50)}
     const vested=(+p.hire<2011&&svc>0)||svc>=5;
@@ -323,12 +326,12 @@ function link(X,O,two){ /* spousal top-up for X from O's record; WRS option fact
   if(X.wr){const w=X.wr;let opt=X.p.opt;if(!two&&!['life','g60','g180'].includes(opt)){opt='life';X.warn.push(`Joint-and-survivor options need a spouse, so the life-only amount is shown for ${X.p.name}.`)}
     X.opt=opt;const sAge=two?(w.sAbs-O.birthAbs)/12:0,o2=optFactor(opt,w.ageM/12,sAge);w.optF=o2.f;w.optOut=two&&o2.out;w.m0=w.life*o2.f;w.spAge=sAge}
 }
-function ssOwn(X,y,CP){const s=X.ss;if(y<s.cy)return 0;const b=y>=s.recY?s.bF:s.b0;return b*CP(s.cy,y)*(y===s.cy?12-s.cAbs%12:12)}
+function ssOwn(X,y,CP){const s=X.ss;if(y<s.cy)return 0;return s.benAt(y)*(y===s.cy?12-s.cAbs%12:12)}
 function ssSp(X,y,CP){const s=X.ss;if(!s.sp0)return 0;const sy=Math.floor(s.spAbs/12);if(y<sy)return 0;return s.sp0*CP(sy,y)*(y===sy?12-s.spAbs%12:12)}
 function ssSurv(S,D,y,CP){ /* survivor S after deceased D, annual */
   const sAbs=Math.max(S.ss.cAbs,(D.deathY+1)*12,S.ss.ssBase+720),sy=Math.floor(sAbs/12);if(y<sy||D.ss.credits<40)return 0;
   const d=D.ss;let base;
-  if(d.cy<=D.deathY)base=Math.max((y>=d.recY?d.bF:d.b0)*CP(d.cy,y),.825*d.piaAt(y));
+  if(d.cy<=D.deathY)base=Math.max(d.benAt(y),.825*d.piaAt(y));
   else{const ageD=(D.deathY+1)*12-d.ssBase;base=d.piaAt(y)*(ageD>d.fra?1+(Math.min(840,ageD)-d.fra)*2/300:1)}
   const early=S.ss.sfra-(sAbs-S.ss.ssBase),red=early>0?.285*early/(S.ss.sfra-720):0;
   return base*(1-red)*(y===sy?12-sAbs%12:12);

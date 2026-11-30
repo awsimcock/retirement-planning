@@ -2,6 +2,18 @@
 
 What's changed in the WRS Retirement Calculator, newest first. ← [Back to the guide](guide.html)
 
+## 2.8 — November 30, 2026
+
+**Validated**
+- **Automated tests:** `tests/validate.mjs` adds 168 checks against ETF's and SSA's published examples and tables, and all pass. They include SSA's maximum-earner example (30 values, all matching to the dollar), ETF's ET-4107 sample calculation and the full age-reduction chart.
+
+**Fixed**
+- **Social Security rounding:** the PIA is now rounded down to the dime after every COLA, and the benefit down to the dollar each year, as SSA does. Before, COLAs were compounded and rounded once, which could be off by $1 a month. Found by SSA's maximum-earner example.
+- **WRS early-age reduction:** the service offset now uses 0.4% ÷ 360 exactly, so results match ETF's chart and sample to the cent. Before, the rounded 0.001111% figure could be about 3 cents a month low.
+
+**Clarified**
+- **Vesting:** the note now says that treating pre-July-2011 hires as vested is ETF's actual rule, except for people hired after 1989 who left before April 1998.
+
 ## 2.7 — November 30, 2026
 
 **Changed**
