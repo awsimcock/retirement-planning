@@ -2,6 +2,25 @@
 
 What's changed in the WRS Retirement Calculator, newest first. ← [Back to the guide](guide.html)
 
+## 2.9 — November 30, 2026
+
+**Added**
+- **Suggested defaults**, separate from sample data, for inputs that are hard to know. Each comes from a published source shown in small print under its input:
+  - Inflation 2.4% and wage growth 3.6% (2026 Trustees Report)
+  - WRS annual adjustment 1.6% (20-year Core average)
+  - Returns of 6% while working and 5% in retirement
+  - Raise 3% (the WRS actuaries' wage assumption)
+  - Plan to age 95
+  - Survivor spending 70%
+  - Money purchase contribution rate 14.4% (2026 General rates)
+  - Interest on additional contributions and money purchase 5%
+  - Social Security shortfall from 2033 at 78%
+- **"Use suggested defaults" button** in Economic assumptions. "Clear sample data" now sets these defaults too.
+- **Guide:** a new "Suggested defaults" section with the reason and source for each.
+
+**Changed**
+- **Default values:** inflation went from 2.5% to 2.4%, wage growth from 3.5% to 3.6%, the WRS adjustment from 1% to 1.6%, the money purchase rate from 14% to 14.4%, and the first person's plan-to age from 92 to 95. Inputs already saved in your browser aren't changed; press "Use suggested defaults" to adopt them.
+
 ## 2.8 — November 30, 2026
 
 **Validated**

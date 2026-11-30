@@ -74,21 +74,41 @@ Additional contributions are optional after-tax money you add to your own WRS ac
 
 Additional contributions are counted on top of your other savings. If you'd move money from your 457 or IRA instead, lower your saved % or extra savings to match. Payouts are taxed at your flat rate, which overstates tax a little, since the after-tax money you put in comes back tax-free.
 
+## Suggested defaults
+
+Some inputs are hard for anyone to know, so the calculator starts them at suggested defaults taken from published long-run figures. These are separate from the sample data: "Clear sample data" blanks the sample amounts but keeps these, and "Use suggested defaults" (under "Economic assumptions") puts them back after you've experimented.
+
+| Input | Suggested | Why | Source |
+| --- | --- | --- | --- |
+| Inflation (also the future Social Security COLA) | 2.4% | The Social Security Trustees' long-run intermediate assumption | [2026 Trustees Report](https://www.ssa.gov/OACT/tr/2026/V_B_econ.html) |
+| National wage growth | 3.6% | The Trustees' long-run average wage growth | [2026 Trustees Report](https://www.ssa.gov/oact/tr/2026/VI_G_EstDollars.html) |
+| WRS annual adjustment | 1.6% | The 20-year average Core annuity adjustment (recent years: 2.3% in 2025, 2.1% in 2026) | [ETF](https://etf.wi.gov/news/wrs-retirees-receive-annuity-increases-2024), [WRS News May 2026](https://etf.wi.gov/publications/wrs-news-may-2026) |
+| Return while working | 6% | A little below WRS's own 6.8% long-run assumption for its professionally managed fund | [WRS actuarial assumptions](https://etf.wi.gov/boards/etf/2025/06/19/etf4appt) |
+| Return in retirement | 5% | WRS's statutory after-retirement rate, a reasonable rate for a more conservative mix | Same |
+| Raise per year | 3% | The WRS actuaries' wage inflation assumption | [WRS stress testing](https://www.swib.state.wi.us/wp-content/uploads/2026/04/2025-Stress-Testing.pdf) |
+| Plan to age | 95 | Planning past average life expectancy so savings don't run out early | Planning convention |
+| Spending after one of you dies | 70% | A common planning rule of thumb | Planning convention |
+| Money purchase contribution rate | 14.4% | 2026 General rates: 7.2% employee plus 7.2% employer | [WRS valuation](https://etf.wi.gov/boards/etf/2025/06/19/etf5bppt) |
+| Additional contributions and money purchase interest | 5% | ETF's own illustration rate; actual credited rates vary each year | ETF |
+| Social Security shortfall (if you turn it on) | 2033, 78% | Retirement fund runs short in late 2032, paying 78% after that unless Congress acts | [SSA](https://www.ssa.gov/news/en/press/releases/2026-06-09.html) |
+
+Each suggestion is also shown in small print under its input. Revisit them each year: the Trustees publish new assumptions each spring, and ETF announces the Core adjustment each March.
+
 ## How inflation is handled
 
-One inflation rate (default 2.5%, under "Economic assumptions") runs through the whole calculator. Every result is shown in today's dollars unless it says "nominal."
+One inflation rate (suggested default 2.4%, under "Economic assumptions") runs through the whole calculator. Every result is shown in today's dollars unless it says "nominal."
 
 **What grows with inflation**
 
 - **Spending:** you enter it in today's dollars, and it grows with inflation every year so its buying power stays the same.
-- **Social Security:** after you claim, it rises each year by a cost-of-living raise equal to the inflation rate. The actual raises through December 2026 (3.6%) are used first. Before age 62, earnings are adjusted by national wage growth instead (default 3.5%), as SSA does, so higher wage growth means a higher starting benefit.
+- **Social Security:** after you claim, it rises each year by a cost-of-living raise equal to the inflation rate. The actual raises through December 2026 (3.6%) are used first. Before age 62, earnings are adjusted by national wage growth instead (suggested default 3.6%), as SSA does, so higher wage growth means a higher starting benefit.
 - **Extra savings and other income:** the extra yearly savings are in today's dollars and grow with inflation. Other income does too, if "Rises with inflation" is ticked.
 
 **What doesn't keep up**
 
-- **WRS pension:** the benefit is set in dollars from your pay when you leave. After that it grows only by the WRS annual adjustment you enter (default 1%), not by inflation. At 2.5% inflation it loses about 1.5% of its buying power each year, which is why the WRS bars shrink in the income chart. Waiting to start it after you stop working costs buying power too; the "When to start WRS" table shows that tradeoff.
-- **Salary:** the raise % is a plain dollar increase. A 3% raise against 2.5% inflation is only about 0.5% more buying power a year.
-- **Investment returns:** the rates you enter are before inflation. A 5% return at 2.5% inflation grows buying power by roughly 2.5%.
+- **WRS pension:** the benefit is set in dollars from your pay when you leave. After that it grows only by the WRS annual adjustment you enter (suggested default 1.6%), not by inflation. At 2.4% inflation it loses about 0.8% of its buying power each year, which is why the WRS bars shrink in the income chart. Waiting to start it after you stop working costs buying power too; the "When to start WRS" table shows that tradeoff.
+- **Salary:** the raise % is a plain dollar increase. A 3% raise against 2.4% inflation is only about 0.6% more buying power a year.
+- **Investment returns:** the rates you enter are before inflation. A 5% return at 2.4% inflation grows buying power by roughly 2.6%.
 
 **What it doesn't do**
 

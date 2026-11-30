@@ -42,6 +42,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
 input[type=checkbox]{width:22px;min-height:22px;height:22px;accent-color:var(--acc);margin:0}
 .chk{display:flex;gap:10px;align-items:center;font-size:15px;color:var(--ink);min-height:44px}
 .hint{font-size:13px;color:var(--mute);margin:8px 0 0}
+.sug{display:block;font-size:12px;color:var(--mute);margin-top:3px;line-height:1.35}
 button{font:600 15px "Red Hat Text",sans-serif;color:var(--bg);background:var(--acc);border:0;border-radius:8px;padding:10px 14px;min-height:44px;cursor:pointer}
 button.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
 .ghostBtn{display:inline-flex;align-items:center;min-height:44px;padding:10px 14px;border:1px solid var(--line);border-radius:8px;color:var(--ink);font:600 15px "Red Hat Text",sans-serif;cursor:pointer}.ghostBtn:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
@@ -115,10 +116,10 @@ footer{color:var(--mute);font-size:14px}footer ul{padding-left:20px;margin:0 0 8
 <div class="row">
 <label><span>Savings now, all accounts ($)</span><input type="number" data-k="bal"></label>
 <label><span>Extra saved per year while either works (today's $)</span><input type="number" data-k="contrib"></label>
-<label><span>Return while working (%)</span><input type="number" step="0.1" data-k="rW"></label>
-<label><span>Return in retirement (%)</span><input type="number" step="0.1" data-k="rR"></label>
+<label><span>Return while working (%)</span><input type="number" step="0.1" data-k="rW"><small class="sug">Suggested 6%: below WRS’s own 6.8% long-run assumption</small></label>
+<label><span>Return in retirement (%)</span><input type="number" step="0.1" data-k="rR"><small class="sug">Suggested 5%: WRS’s statutory after-retirement rate</small></label>
 <label><span>Retirement spending, after tax (today's $/yr)</span><input type="number" data-k="spend"></label>
-<label class="twoOnly"><span>After one of you dies (% of that)</span><input type="number" data-k="survSpend"></label>
+<label class="twoOnly"><span>After one of you dies (% of that)</span><input type="number" data-k="survSpend"><small class="sug">Suggested 70%: a common planning rule of thumb</small></label>
 <label><span>Tax on pensions, SS, withdrawals (%)</span><input type="number" step="0.5" data-k="tax"></label>
 <label><span>Tax on a paycheck, incl. FICA (%)</span><input type="number" step="0.5" data-k="wageTax"></label>
 </div>
@@ -132,15 +133,17 @@ footer{color:var(--mute);font-size:14px}footer ul{padding-left:20px;margin:0 0 8
 <label class="chk"><input type="checkbox" data-k="othInf"> Rises with inflation</label>
 </div></details>
 
-<details class="sec"><summary>Economic assumptions</summary><div class="body">
+<details class="sec" id="econSec"><summary>Economic assumptions (suggested defaults)</summary><div class="body">
+<p class="hint" style="margin-top:0;color:var(--ink)">These start at suggested defaults taken from published long-run figures, not sample data. Change them to test other futures, or press the button to go back.</p>
+<div class="btns" style="margin:4px 0 12px"><button type="button" class="ghost" id="sugBtn">Use suggested defaults</button></div>
 <div class="row">
-<label><span>Inflation / SS COLA (%)</span><input type="number" step="0.1" data-k="infl"></label>
-<label><span>National wage growth (%)</span><input type="number" step="0.1" data-k="wage"></label>
-<label><span>WRS annual adjustment (%)</span><input type="number" step="0.1" data-k="adj"></label>
+<label><span>Inflation / SS COLA (%)</span><input type="number" step="0.1" data-k="infl"><small class="sug">Suggested 2.4%: Social Security Trustees’ long-run inflation (2026 report)</small></label>
+<label><span>National wage growth (%)</span><input type="number" step="0.1" data-k="wage"><small class="sug">Suggested 3.6%: Trustees’ long-run average wage growth</small></label>
+<label><span>WRS annual adjustment (%)</span><input type="number" step="0.1" data-k="adj"><small class="sug">Suggested 1.6%: 20-year average Core adjustment (2.3% in 2025, 2.1% in 2026)</small></label>
 <label><span>First year of salary tables</span><input type="number" data-k="startYear"></label>
 </div>
 <label class="chk"><input type="checkbox" data-k="hair"> Model a Social Security trust fund shortfall</label>
-<div class="row"><label><span>Starting year</span><input type="number" data-k="hairY"></label><label><span>% of benefits paid</span><input type="number" data-k="hairP"></label></div>
+<div class="row"><label><span>Starting year</span><input type="number" data-k="hairY"><small class="sug">Suggested 2033</small></label><label><span>% of benefits paid</span><input type="number" data-k="hairP"><small class="sug">Suggested 78%</small></label></div>
 <p class="hint">The 2026 Trustees Report projects the retirement (OASI) fund runs short in late 2032, paying about 78% after that unless Congress acts. WRS Core adjustments aren't guaranteed.</p>
 </div></details>
 
@@ -386,9 +389,11 @@ function calc(S,o={}){
 function sustainable(S,o={}){let lo=0,hi=Math.max(400000,S.h.spend*4);for(let k=0;k<26;k++){const m=(lo+hi)/2;calc(S,{...o,spend:m}).dep===null?lo=m:hi=m}return lo}
 
 /* ---------- state ---------- */
-const PA={name:'You',by:1975,bm:6,plan:92,stop:2037,wrsOn:true,wrsA:65,wrsM:0,ssA:67,ssM:0,sal0:95000,raise:3,savePct:10,cat:'gen',hire:2025,pre:0,post:1,past:'88000',opt:'c100',mpBal:0,mpRate:14,mpInt:5,acBal:0,acAmt:0,acRate:5,acPay:'life',acN:120,acLumpA:65,hist:'',sal:{},bday:15};
+/* Suggested defaults: published long-run figures, kept separate from sample data (see README, 'Suggested defaults') */
+const SUG_H={infl:2.4,wage:3.6,adj:1.6,rW:6,rR:5,survSpend:70,hairY:2033,hairP:78},SUG_P={raise:3,plan:95,mpRate:14.4,mpInt:5,acRate:5};
+const PA={name:'You',by:1975,bm:6,plan:95,stop:2037,wrsOn:true,wrsA:65,wrsM:0,ssA:67,ssM:0,sal0:95000,raise:3,savePct:10,cat:'gen',hire:2025,pre:0,post:1,past:'88000',opt:'c100',mpBal:0,mpRate:14.4,mpInt:5,acBal:0,acAmt:0,acRate:5,acPay:'life',acN:120,acLumpA:65,hist:'',sal:{},bday:15};
 const PB={...PA,name:'Spouse',by:1977,bm:9,plan:95,stop:2039,wrsOn:false,ssA:67,sal0:72000,raise:3,savePct:8,hire:2012,post:0,past:'',opt:'life',sal:{}};
-const HD={startYear:NOW,bal:450000,contrib:6000,rW:6,rR:5,spend:90000,survSpend:70,tax:15,wageTax:28,othAmt:0,othY:NOW,othEnd:0,othInf:true,infl:2.5,wage:3.5,adj:1,hair:false,hairY:2033,hairP:78,two:true};
+const HD={startYear:NOW,bal:450000,contrib:6000,rW:6,rR:5,spend:90000,survSpend:70,tax:15,wageTax:28,othAmt:0,othY:NOW,othEnd:0,othInf:true,infl:2.4,wage:3.6,adj:1.6,hair:false,hairY:2033,hairP:78,two:true};
 function sampleHist(by,lo,hiR){const L=[];for(let y=by+22;y<NOW;y++){const r=Math.min(hiR,lo+(y-by-22)*0.05);L.push(y+', '+Math.round(AWI[Math.min(y,2025)]*r*(y>2025?1.04:1)))}return L.join('\n')}
 function fresh(){return{h:{...HD},a:{...PA,sal:{},hist:sampleHist(1975,.5,1.3)},b:{...PB,sal:{},hist:sampleHist(1977,.45,.95)},sample:true,view:'a'}}
 const KEY='wrs-ss-couple.v1';let S;
@@ -413,7 +418,7 @@ function nice(v){const e=10**Math.floor(Math.log10(v)),f=v/e;return(f<=1?1:f<=2?
 function personHTML(id){const P=`data-p="${id}"`;return `
 <details class="sec" open><summary>Dates</summary><div class="body"><div class="row">
 <label><span>Name</span><input type="text" ${P} data-k="name" maxlength="24"></label>
-<label><span>Plan to age</span><input type="number" ${P} data-k="plan"></label>
+<label><span>Plan to age</span><input type="number" ${P} data-k="plan"><small class="sug">Suggested 95: past average life expectancy</small></label>
 <label><span>Birth year</span><input type="number" ${P} data-k="by"></label>
 <label><span>Birth month (1–12)</span><input type="number" ${P} data-k="bm" min="1" max="12"></label>
 <label><span>Birth day (1–31)</span><input type="number" ${P} data-k="bday" min="1" max="31"></label>
@@ -423,7 +428,7 @@ function personHTML(id){const P=`data-p="${id}"`;return `
 </div></details>
 <details class="sec" open><summary>Salary, year by year</summary><div class="body"><div class="row three">
 <label><span>Salary this year ($)</span><input type="number" ${P} data-k="sal0"></label>
-<label><span>Raise (%/yr)</span><input type="number" step="0.1" ${P} data-k="raise"></label>
+<label><span>Raise (%/yr)</span><input type="number" step="0.1" ${P} data-k="raise"><small class="sug">Suggested 3%: WRS actuaries’ wage assumption</small></label>
 <label><span>Saved (% of pay, incl. match)</span><input type="number" step="0.5" ${P} data-k="savePct"></label></div>
 <p class="hint">The table runs from this year through your “Last year working.” Change that year and rows are added or removed right away; salaries you typed are kept. Grey numbers are projected from the raise. Type over any year to set it exactly. Months = months worked that year. Untick WRS or SS for a year that wasn't covered.</p>
 <div class="scroll"><table class="salT"><thead><tr><th>Year</th><th>Age</th><th>Salary ($)</th><th>Months</th><th>WRS</th><th>SS</th></tr></thead><tbody id="sal-${id}"></tbody></table></div>
@@ -439,12 +444,12 @@ function personHTML(id){const P=`data-p="${id}"`;return `
 <label style="margin-top:10px"><span>Payment option</span><select ${P} data-k="opt">${OPTS.map(([v,t])=>`<option value="${v}">${t}</option>`).join('')}</select></label>
 <p class="hint">The option factor uses both your ages when the annuity starts; see “WRS payment options” for every choice side by side.</p>
 <details><summary class="note" style="cursor:pointer;padding:8px 0">Money purchase check (optional)</summary><div class="row three">
-<label><span>Account balance ($)</span><input type="number" ${P} data-k="mpBal"></label><label><span>Contribution rate (%)</span><input type="number" step="0.1" ${P} data-k="mpRate"></label><label><span>Interest (%/yr)</span><input type="number" step="0.1" ${P} data-k="mpInt"></label></div>
+<label><span>Account balance ($)</span><input type="number" ${P} data-k="mpBal"></label><label><span>Contribution rate (%)</span><input type="number" step="0.1" ${P} data-k="mpRate"><small class="sug">Suggested 14.4%: 2026 General 7.2% employee + 7.2% employer</small></label><label><span>Interest (%/yr)</span><input type="number" step="0.1" ${P} data-k="mpInt"><small class="sug">Suggested 5%</small></label></div>
 <p class="hint">Employee + employer balance from your ETF statement. Converted with ETF's money purchase factors.</p></details>
 <details><summary class="note" style="cursor:pointer;padding:8px 0">Additional contributions (optional)</summary><div class="row">
 <label><span>Additional contributions balance now ($)</span><input type="number" ${P} data-k="acBal"></label>
 <label><span>Add per year while in WRS work (today's $)</span><input type="number" ${P} data-k="acAmt"></label>
-<label><span>Interest credited (%/yr)</span><input type="number" step="0.1" ${P} data-k="acRate"></label>
+<label><span>Interest credited (%/yr)</span><input type="number" step="0.1" ${P} data-k="acRate"><small class="sug">Suggested 5%: ETF’s illustration rate</small></label>
 <label><span>Paid out as</span><select ${P} data-k="acPay"><option value="life">Monthly for life</option><option value="certain">Monthly, set months</option><option value="lump">Lump sum into savings</option></select></label>
 <label><span>Months, if a set number (24–180)</span><input type="number" min="24" max="180" ${P} data-k="acN"></label>
 <label><span>Age for the lump sum</span><input type="number" ${P} data-k="acLumpA"></label></div>
@@ -494,10 +499,11 @@ $('#dl').onclick=async()=>{const msg=$('#fileMsg');try{const c=clean(),nm=[c.a.n
   msg.textContent=`Saved ${name} to your downloads. It contains salaries and earnings records, so keep it private.`}catch(e){msg.textContent='This viewer blocked the download. Use Copy below instead.'}};
 $('#ul').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(!f)return;f.text().then(t=>{try{loadScenario(JSON.parse(t));$('#fileMsg').textContent=`Opened ${f.name}.`}catch(err){$('#fileMsg').textContent=`${f.name} isn’t a saved scenario file.`}})});
 document.querySelector('.ghostBtn').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();$('#ul').click()}});
+$('#sugBtn').onclick=()=>{S.h={...S.h,...SUG_H};S.a={...S.a,...SUG_P};S.b={...S.b,...SUG_P};syncInputs();$('#sugBtn').textContent='Suggested defaults applied';setTimeout(()=>{$('#sugBtn').textContent='Use suggested defaults'},2500)};
 $('#rst').onclick=()=>{S=fresh();syncInputs();$('#ioMsg').textContent='Reset to the sample.'};
-$('#clr').onclick=()=>{const blankP=p=>({...p,sal0:0,raise:3,past:'',pre:0,post:0,mpBal:0,acBal:0,acAmt:0,hist:'',sal:{}});
-  S={...S,h:{...S.h,bal:0,contrib:0,spend:0,othAmt:0},a:blankP(S.a),b:blankP(S.b),sample:false};syncInputs();
-  $('#fileMsg').textContent='Sample amounts cleared. Enter your own salaries, earnings records, savings and spending. Dates and assumptions were kept so you can adjust them.'};
+$('#clr').onclick=()=>{const blankP=p=>({...p,...SUG_P,sal0:0,past:'',pre:0,post:0,mpBal:0,acBal:0,acAmt:0,hist:'',sal:{}});
+  S={...S,h:{...S.h,...SUG_H,bal:0,contrib:0,spend:0,othAmt:0},a:blankP(S.a),b:blankP(S.b),sample:false};syncInputs();
+  $('#fileMsg').textContent='Sample amounts cleared. Enter your own salaries, earnings records, savings and spending. Names and dates were kept, and assumptions were set to the suggested defaults.'};
 
 /* ---------- PDF report ---------- */
 const JSPDF='https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js',ATAB='https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.4/dist/jspdf.plugin.autotable.min.js';
