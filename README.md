@@ -1,12 +1,12 @@
 # WRS Retirement Calculator
 
-A free, browser-only retirement calculator for Wisconsin Retirement System (WRS) members. It projects a WRS pension, Social Security and personal savings year by year, in today's dollars, for one person or a couple.
+A free, browser-only retirement calculator for Wisconsin Retirement System (WRS) members. It projects a WRS pension, Social Security and personal retirement savings year by year, in today's dollars, for one person or a couple.
 
 **Use it:** https://awsimcock.github.io/retirement-planning/ · **What's new:** [changelog](changelog.html)
 
 Nothing you type or import leaves your browser. There is no server, no tracking and no account.
 
-> **Not in WRS?** Untick "Earns a WRS pension" for each person and the calculator works as a plain Social Security and savings planner. The WRS inputs and results drop out, and everything else works the same.
+> **Not in WRS?** Untick "Earns a WRS pension" for each person and the calculator works as a plain Social Security and retirement savings planner. The WRS inputs and results drop out, and everything else works the same.
 
 ## What it does
 
@@ -36,7 +36,7 @@ The calculator has two tabs: **1 · Enter your information** (where it opens) an
 3. **Fill in the salary table.** Grey numbers are projections; type over any year. Set the months worked in the final year.
 4. **Set up WRS.** Enter the category, first WRS year, service before 2000 and since, best past earnings years and payment option.
 5. **Import Social Security earnings.** Drop in the XML file, or paste "year, amount" lines.
-6. **Set household savings and spending.** Enter returns, after-tax spending, the share of spending kept after the first death, tax rates and any other income.
+6. **Set household retirement savings and spending.** Enter returns, after-tax spending, the share of spending kept after the first death, tax rates and any other income.
 7. **Check the economic assumptions.** These are inflation, wage growth and the WRS annual adjustment. You can also model a Social Security trust fund shortfall.
 
 Start with "Spending you can sustain": if it's at or above what you entered, the plan works under these assumptions.
@@ -56,7 +56,7 @@ At retirement you choose one payment option for your WRS annuity. The calculator
 | J&S 100% with 180 guaranteed | About the same as 100% | 100% for their life; payments continue to a beneficiary until 180 have been made |
 | J&S reduced 25% | More than the 100% option | Payment drops by a quarter at the first death, whoever dies first |
 
-If your spouse dies within 5 years of the start date, the 75% and 100% options go back up to the life-only amount. The "WRS payment options" table shows every choice side by side: your monthly amount, the survivor's amount and household savings at the end.
+If your spouse dies within 5 years of the start date, the 75% and 100% options go back up to the life-only amount. The "WRS payment options" table shows every choice side by side: your monthly amount, the survivor's amount and household retirement savings at the end.
 
 **Small pensions:** ETF has a minimum and maximum for monthly payments. [In 2026, the minimum amount is $278 and the maximum amount is $577](https://etf.wi.gov/retirement/planning-retirement/annuity-payment-options). Below the minimum, ETF pays a one-time lump sum. Between the two, you can choose a lump sum or monthly payments. Above the maximum, it's monthly only. The calculator warns you when your pension falls in either range, comparing in today's dollars.
 
@@ -72,9 +72,9 @@ Additional contributions are optional after-tax money you add to your own WRS ac
 
 - **Monthly for life:** converted with ETF's money purchase age factor, paid in the same option as your pension (so a 100% joint and survivor option covers it too), and adjusted each year like the pension.
 - **Monthly for a set number of months (24–180):** a fixed payment using WRS's 5% assumed rate. If you die first, it continues to your spouse until the months run out.
-- **Lump sum:** added to your savings at the age you choose.
+- **Lump sum:** added to your retirement savings at the age you choose.
 
-Additional contributions are counted on top of your other savings. If you'd move money from your 457 or IRA instead, lower your saved % or extra savings to match. Payouts are taxed at your flat rate, which overstates tax a little, since the after-tax money you put in comes back tax-free.
+Additional contributions are counted on top of your other retirement savings. If you'd move money from your 457 or IRA instead, lower your saved % or extra savings to match. Payouts are taxed at your flat rate, which overstates tax a little, since the after-tax money you put in comes back tax-free.
 
 ## Suggested defaults
 

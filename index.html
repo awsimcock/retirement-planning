@@ -102,9 +102,9 @@ footer{color:var(--mute);font-size:14px}footer ul{padding-left:20px;margin:0 0 8
 </style></head><body>
 <header class="band wrap">
 <p class="guideLink"><a href="guide.html">How it works and how to use it →</a></p>
-<h1>Plan retirement, alone or together: WRS, Social Security and savings</h1>
+<h1>Plan retirement, alone or together: WRS, Social Security and retirement savings</h1>
 <p>Plan for yourself, or add a spouse or partner. Each person has their own salary by year, stop date, WRS start date and Social Security claim age. WRS uses ETF's actual early-age reduction and annuity-option factors. Social Security includes spousal and survivor benefits. Everything runs in your browser, and nothing you enter or import is sent anywhere.</p>
-<p class="noWrs">Not in WRS? Untick “Earns a WRS pension” for each person and it works as a plain Social Security and savings planner.</p>
+<p class="noWrs">Not in WRS? Untick “Earns a WRS pension” for each person and it works as a plain Social Security and retirement savings planner.</p>
 </header>
 <main class="band wrap" style="padding-top:0">
 <nav class="viewTabs" role="tablist" aria-label="Calculator sections"><button type="button" role="tab" id="vt-in" aria-selected="true" aria-controls="inp"><span>1</span> Enter your information</button><button type="button" role="tab" id="vt-res" aria-selected="false" aria-controls="res"><span>2</span> See your results</button></nav>
@@ -124,9 +124,9 @@ footer{color:var(--mute);font-size:14px}footer ul{padding-left:20px;margin:0 0 8
 <div class="tabs" role="tablist" id="tabs"><button type="button" role="tab" id="tab-a" aria-selected="true"></button><button type="button" role="tab" id="tab-b" aria-selected="false"></button></div>
 <div id="pa"></div><div id="pb" hidden></div>
 
-<details class="sec" open><summary>Household savings and spending</summary><div class="body">
+<details class="sec" open><summary>Household retirement savings and spending</summary><div class="body">
 <div class="row">
-<label><span>Savings now, all accounts ($)</span><input type="number" data-k="bal"></label>
+<label><span>Retirement savings now, all accounts ($)</span><input type="number" data-k="bal"></label>
 <label><span>Extra saved per year while either works (today's $)</span><input type="number" data-k="contrib"></label>
 <label><span>Return while working (%)</span><input type="number" step="0.1" data-k="rW"><small class="sug">Suggested 6%: below WRS’s own 6.8% long-run assumption</small></label>
 <label><span>Return in retirement (%)</span><input type="number" step="0.1" data-k="rR"><small class="sug">Suggested 5%: WRS’s statutory after-retirement rate</small></label>
@@ -135,7 +135,7 @@ footer{color:var(--mute);font-size:14px}footer ul{padding-left:20px;margin:0 0 8
 <label><span>Tax on pensions, SS, withdrawals (%)</span><input type="number" step="0.5" data-k="tax"></label>
 <label><span>Tax on a paycheck, incl. FICA (%)</span><input type="number" step="0.5" data-k="wageTax"></label>
 </div>
-<p class="hint">Spending starts when the first person stops working. With two people, a paycheck from whoever is still working counts toward it, after tax, after that person's saved %, and after the extra yearly savings (capped at their take-home pay).</p>
+<p class="hint">Spending starts when the first person stops working. With two people, a paycheck from whoever is still working counts toward it, after tax, after that person's saved %, and after the extra yearly retirement savings (capped at their take-home pay).</p>
 <h3>Other income</h3>
 <div class="row three">
 <label><span>$/yr, today's $</span><input type="number" data-k="othAmt"></label>
@@ -170,17 +170,17 @@ footer{color:var(--mute);font-size:14px}footer ul{padding-left:20px;margin:0 0 8
 <h2>Household income after tax, today's dollars</h2>
 <div class="legend" id="leg"></div>
 <div class="fig" id="f1"><svg role="img" aria-label="Stacked bars of after-tax household income by source for each retirement year"></svg><div class="tip"></div></div>
-<h2 style="margin-top:18px">Savings balance, today's dollars</h2>
-<div class="fig sm" id="f2"><svg role="img" aria-label="Line of household savings balance by year"></svg><div class="tip"></div></div>
+<h2 style="margin-top:18px">Retirement savings balance, today's dollars</h2>
+<div class="fig sm" id="f2"><svg role="img" aria-label="Line of household retirement savings balance by year"></svg><div class="tip"></div></div>
 <ul class="warns" id="warns"></ul>
 </div>
 <div class="stackp">
-<div class="panel"><h2>Who stops when: spending you can sustain</h2><div class="scroll"><table class="mx" id="mxStop"></table></div><p class="note">After-tax $/yr you could spend in today's dollars, keeping savings above zero to the last plan-to age. Each cell moves the two last-work years; WRS and SS start ages stay as entered unless a pension would start before that person stops. Outlined cell = your current plan.</p></div>
+<div class="panel"><h2>Who stops when: spending you can sustain</h2><div class="scroll"><table class="mx" id="mxStop"></table></div><p class="note">After-tax $/yr you could spend in today's dollars, keeping retirement savings above zero to the last plan-to age. Each cell moves the two last-work years; WRS and SS start ages stay as entered unless a pension would start before that person stops. Outlined cell = your current plan.</p></div>
 <div class="panel"><h2>Salary impacts</h2><div class="scroll"><table id="salImp"></table></div><p class="note">Change from your current plan. Pension and SS are monthly in today's dollars when each starts; sustainable spending is household, after tax.</p></div>
 <div class="panel" id="optP"><h2>WRS payment options</h2><div id="optT"></div><p class="note">ETF option factors (ET-4107) by the member's and spouse's ages when the annuity starts. A 75% or 100% option pops back up to the life amount if the spouse dies within 5 years. 60/180-payment options continue to the spouse only for the rest of the guarantee.</p></div>
-<div class="panel"><h2>Social Security claim ages: savings left at the end</h2><div class="scroll"><table class="mx" id="mxClaim"></table></div><p class="note">Today's dollars at the last plan-to age. Spousal and survivor benefits included, so the higher earner waiting often helps the survivor.</p></div>
+<div class="panel"><h2>Social Security claim ages: retirement savings left at the end</h2><div class="scroll"><table class="mx" id="mxClaim"></table></div><p class="note">Today's dollars at the last plan-to age. Spousal and survivor benefits included, so the higher earner waiting often helps the survivor.</p></div>
 <div class="two"><div class="panel"><h2>WRS formula</h2><table class="calc" id="wrsT"></table></div><div class="panel"><h2>Social Security</h2><table class="calc" id="ssT"></table></div></div>
-<details class="sec" style="margin:0"><summary>Year-by-year detail</summary><div class="body"><div class="scroll"><table id="yrT"></table></div><p class="note">Today's dollars, before tax except the paycheck column (take-home after savings).</p></div></details>
+<details class="sec" style="margin:0"><summary>Year-by-year detail</summary><div class="body"><div class="scroll"><table id="yrT"></table></div><p class="note">Today's dollars, before tax except the paycheck column (take-home after retirement savings).</p></div></details>
 </div>
 </section>
 </div></main>
@@ -194,7 +194,7 @@ footer{color:var(--mute);font-size:14px}footer ul{padding-left:20px;margin:0 0 8
 <li>Early-age reduction: 0.4% a month before 57, then 0.4% less 0.001111% (0.4% ÷ 360) per month of service for each month before 65. Normal age is 65, or 57 with 30 years (54, or 53 with 25, for protective). This matches every cell of ETF's chart and handles partial years.</li>
 <li>Start date: by default the pension starts the month after the last month worked, as the annuity can begin the day after you leave. You can untick that and choose a later age. It never starts before 55 (50 for protective), so someone who stops earlier waits until then.</li>
 <li>Money purchase uses ETF's published age factors. ETF pays the higher of formula or money purchase, then applies the payment-option factor from ET-4107's tables for both ages.</li>
-<li>Additional contributions: the balance grows at the interest rate you enter, plus yearly deposits while in WRS work. They are paid in one of three ways. A life annuity uses ETF's money purchase factor and the pension's option factor, and it's adjusted like the pension. An annuity certain for 24–180 months uses WRS's 5% assumed rate. A lump sum goes into savings at the age you choose. Unvested members get a lump sum. Deposits made after one person has retired come out of the working person's take-home pay.</li>
+<li>Additional contributions: the balance grows at the interest rate you enter, plus yearly deposits while in WRS work. They are paid in one of three ways. A life annuity uses ETF's money purchase factor and the pension's option factor, and it's adjusted like the pension. An annuity certain for 24–180 months uses WRS's 5% assumed rate. A lump sum goes into retirement savings at the age you choose. Unvested members get a lump sum. Deposits made after one person has retired come out of the working person's take-home pay.</li>
 <li>Minimum and maximum: under ETF's 2026 minimum of $278/mo, the pension is paid as a lump sum; up to $577/mo, a lump sum is an option. Both are compared in today's dollars, and the page warns rather than switching to a lump sum.</li>
 <li>Survivor rules: 75% and 100% options pay the spouse 75% or 100% and pop back up to the life amount if the spouse dies within 5 years. Reduced 25% drops by a quarter at the first death. The 60- and 180-payment guarantees pay only for the rest of the guarantee.</li>
 <li>Vesting: anyone first employed on or after July 1, 2011 needs 5 years of service.</li>
@@ -223,7 +223,7 @@ footer{color:var(--mute);font-size:14px}footer ul{padding-left:20px;margin:0 0 8
 <li>Annual timing: annuity adjustments and COLAs apply once a year. Delayed credits are counted at once rather than the following January.</li>
 <li>Social Security not modeled: the earnings test for claiming early while working (flagged when it applies), children's and divorced-spouse benefits, and the family maximum. A survivor is assumed to switch to the survivor benefit when they claim, or the year after the death if later; the strategy of taking one benefit first and switching to the other later isn't modeled.</li>
 <li>Taxes: one flat tax rate for pensions, Social Security and withdrawals, and one for paychecks including FICA. There are no brackets, no Social Security taxability formula, no Wisconsin exemptions, no required minimum distributions and no Roth versus pre-tax split. Medicare premiums aren't included.</li>
-<li>Savings: saved % of pay and extra yearly savings add together. Once one person has retired, both come out of the working person's take-home pay, and the extra amount is capped at that pay.</li>
+<li>Retirement savings: saved % of pay and extra yearly retirement savings add together. Once one person has retired, both come out of the working person's take-home pay, and the extra amount is capped at that pay.</li>
 <li>Household: each person lives through December 31 of their plan-to year. Spending is constant in today's dollars and drops to the percentage you set after the first death. Cash flows are annual and land mid-year.</li>
 </ul>
 <p>Confirm with ETF's and SSA's own estimates before deciding. <a href="https://etf.wi.gov/publications/et4107">ETF ET-4107</a> · <a href="https://etf.wi.gov/publications/et4117">ETF ET-4117 (annuity options)</a> · <a href="https://www.ssa.gov/myaccount/">my Social Security</a> · <a href="https://www.ssa.gov/oact/cola/AWI.html">SSA wage index</a></p>
@@ -464,10 +464,10 @@ function personHTML(id){const P=`data-p="${id}"`;return `
 <label><span>Additional contributions balance now ($)</span><input type="number" ${P} data-k="acBal"></label>
 <label><span>Add per year while in WRS work (today's $)</span><input type="number" ${P} data-k="acAmt"></label>
 <label><span>Interest credited (%/yr)</span><input type="number" step="0.1" ${P} data-k="acRate"><small class="sug">Suggested 5%: ETF’s illustration rate</small></label>
-<label><span>Paid out as</span><select ${P} data-k="acPay"><option value="life">Monthly for life</option><option value="certain">Monthly, set months</option><option value="lump">Lump sum into savings</option></select></label>
+<label><span>Paid out as</span><select ${P} data-k="acPay"><option value="life">Monthly for life</option><option value="certain">Monthly, set months</option><option value="lump">Lump sum into retirement savings</option></select></label>
 <label><span>Months, if a set number (24–180)</span><input type="number" min="24" max="180" ${P} data-k="acN"></label>
 <label><span>Age for the lump sum</span><input type="number" ${P} data-k="acLumpA"></label></div>
-<p class="hint">Optional after-tax money you add to your WRS account while working, by payroll deduction or direct payment. It earns the same effective rate as your required contributions, within IRS 415(c) limits. It's separate from the formula and money purchase benefits. At retirement it can be paid monthly for life (in the same option as the pension), monthly for 24–180 months, or as a lump sum you can roll over. It's counted on top of your other savings; if it replaces some of them, lower your saved % or extra savings.</p></details></div>
+<p class="hint">Optional after-tax money you add to your WRS account while working, by payroll deduction or direct payment. It earns the same effective rate as your required contributions, within IRS 415(c) limits. It's separate from the formula and money purchase benefits. At retirement it can be paid monthly for life (in the same option as the pension), monthly for 24–180 months, or as a lump sum you can roll over. It's counted on top of your other retirement savings; if it replaces some of them, lower your saved % or extra retirement savings.</p></details></div>
 </div></details>
 <details class="sec" open><summary>Social Security earnings</summary><div class="body">
 <div class="drop" data-drop="${id}">Drop the ssa.gov XML here, or <label style="display:inline;color:var(--acc);cursor:pointer;text-decoration:underline">choose a file<input type="file" data-file="${id}" accept=".xml,.csv,.txt,text/xml,text/plain" hidden></label></div>
@@ -517,7 +517,7 @@ $('#sugBtn').onclick=()=>{S.h={...S.h,...SUG_H};S.a={...S.a,...SUG_P};S.b={...S.
 $('#rst').onclick=()=>{S=fresh();syncInputs();$('#ioMsg').textContent='Reset to the sample.'};
 $('#clr').onclick=()=>{const blankP=p=>({...p,...SUG_P,sal0:0,past:'',pre:0,post:0,mpBal:0,acBal:0,acAmt:0,hist:'',sal:{}});
   S={...S,h:{...S.h,...SUG_H,bal:0,contrib:0,spend:0,othAmt:0},a:blankP(S.a),b:blankP(S.b),sample:false};syncInputs();
-  $('#fileMsg').textContent='Sample amounts cleared. Enter your own salaries, earnings records, savings and spending. Names and dates were kept, and assumptions were set to the suggested defaults.'};
+  $('#fileMsg').textContent='Sample amounts cleared. Enter your own salaries, earnings records, retirement savings and spending. Names and dates were kept, and assumptions were set to the suggested defaults.'};
 
 /* ---------- view tabs ---------- */
 function setMain(v,scroll){const r=v==='res';$('#inp').hidden=r;$('#res').hidden=!r;$('#vt-in').setAttribute('aria-selected',!r);$('#vt-res').setAttribute('aria-selected',r);
@@ -560,9 +560,9 @@ async function makeReport(){
   for(const el of document.querySelectorAll('#tl > span'))if(!el.querySelector('.sample'))para(el.textContent,9,[30,30,30]);
   h2('Headline results');
   kv([...document.querySelectorAll('#kpis .kpi')].map(k=>[k.querySelector('b').textContent,k.querySelector('.kv').textContent+' - '+k.querySelector('small').textContent]),['Result','Value']);
-  for(const[id,title,leg]of[['#f1',"Household income after tax, today's dollars",true],['#f2',"Savings balance, today's dollars",false]]){
+  for(const[id,title,leg]of[['#f1',"Household income after tax, today's dollars",true],['#f2',"Retirement savings balance, today's dollars",false]]){
     const im=await svgPng(document.querySelector(id+' svg'),light),w=CW,hh=w*im.H/im.W;need(hh+40);h2(title);
-    if(leg){doc.setFontSize(8);doc.setFont('helvetica','normal');let x=M;const L=[['wa',`${names[0]} WRS`],['wb',`${names[1]||''} WRS`],['sa',`${names[0]} SS`],['sb',`${names[1]||''} SS`],['pay','Paycheck'],['wd','From savings'],['oth','Other']].filter(l=>two||!['wb','sb'].includes(l[0]));
+    if(leg){doc.setFontSize(8);doc.setFont('helvetica','normal');let x=M;const L=[['wa',`${names[0]} WRS`],['wb',`${names[1]||''} WRS`],['sa',`${names[0]} SS`],['sb',`${names[1]||''} SS`],['pay','Paycheck'],['wd','From retirement savings'],['oth','Other']].filter(l=>two||!['wb','sb'].includes(l[0]));
       const cs=getComputedStyle(document.documentElement);for(const[c,t]of L){const hex=cs.getPropertyValue('--'+c).trim();doc.setFillColor(hex);doc.rect(x,y,8,8,'F');doc.setTextColor(60,60,60);doc.text(pdfTxt(t),x+11,y+7);x+=doc.getTextWidth(pdfTxt(t))+24}doc.text('Dashed line = spending',x,y+7);y+=14}
     doc.addImage(im.url,'PNG',M,y,w,hh);y+=hh+12}
   const W2=[...document.querySelectorAll('#warns li')].map(l=>l.textContent);if(W2.length){h2('Warnings and notes');for(const w of W2)para('- '+w,9,[30,30,30])}
@@ -577,14 +577,14 @@ async function makeReport(){
     const rows=salRows(C.h,p);if(rows.length){need(40);para(`${p.name}: salary by year (entered = typed over the projection)`,9,[30,30,30]);tbl({head:[['Year','Age','Salary','Entered?','Months','WRS','SS']],body:rows.map(r=>[r.y,r.age,d0(r.sal),r.typed?'entered':'projected',r.m,p.wrsOn?(r.w?'yes':'no'):'-',r.s?'yes':'no'])})}
     const E=Object.keys(X.H.earn).sort().map(y=>[y,d0(X.H.earn[y])]);if(E.length){need(40);para(`${p.name}: Social Security earnings history used`,9,[30,30,30]);const body=[];for(let i=0;i<E.length;i+=3)body.push([...(E[i]||['','']),...(E[i+1]||['','']),...(E[i+2]||['',''])]);tbl({head:[['Year','Earnings','Year','Earnings','Year','Earnings']],body})}}
   const h=C.h;h2('Household and assumptions');
-  kv([['Savings now',d0(h.bal)],['Extra saved per year while either works',d0(h.contrib)],['Return while working / in retirement',`${h.rW}% / ${h.rR}%`],['Retirement spending, after tax',d0(h.spend)+'/yr'],...(two?[['Spending after one of you dies',h.survSpend+'%']]:[]),
+  kv([['Retirement savings now',d0(h.bal)],['Extra saved per year while either works',d0(h.contrib)],['Return while working / in retirement',`${h.rW}% / ${h.rR}%`],['Retirement spending, after tax',d0(h.spend)+'/yr'],...(two?[['Spending after one of you dies',h.survSpend+'%']]:[]),
     ['Tax on retirement income / paycheck',`${h.tax}% / ${h.wageTax}%`],['Other income',+h.othAmt?`${d0(h.othAmt)}/yr from ${h.othY}${+h.othEnd?' to '+h.othEnd:''}${h.othInf?', rises with inflation':''}`:'-'],
     ['Inflation / wage growth / WRS adjustment',`${h.infl}% / ${h.wage}% / ${h.adj}%`],['Social Security shortfall modeled',h.hair?`${h.hairP}% paid from ${h.hairY}`:'No'],['First year of salary tables',h.startYear]]);
   /* results tables */
   doc.addPage();y=M;h1('Detailed results');
   fromDom('#wrsT','WRS formula');fromDom('#ssT','Social Security');fromDom('#mxStop','Who stops when: sustainable spending ($/yr, today)');fromDom('#salImp','Salary impacts');
   for(const t of document.querySelectorAll('#optT table')){const hd=t.closest('.scroll')?.previousElementSibling;fromDom(t,'WRS payment options: '+(hd?hd.textContent:''))}
-  fromDom('#mxClaim','Social Security claim ages: savings left at the end');fromDom('#yrT',"Year-by-year detail (today's dollars)");
+  fromDom('#mxClaim','Social Security claim ages: retirement savings left at the end');fromDom('#yrT',"Year-by-year detail (today's dollars)");
   const n=doc.getNumberOfPages();for(let i=1;i<=n;i++){doc.setPage(i);doc.setFont('helvetica','normal');doc.setFontSize(7.5);doc.setTextColor(120,120,120);doc.text(pdfTxt(`WRS Retirement Calculator | ${today} | Planning estimate, not advice; confirm with ETF and SSA`),M,PH-22);doc.text(`Page ${i} of ${n}`,PW-M,PH-22,{align:'right'})}
   const nm=names.join('-').replace(/[^A-Za-z0-9-]+/g,'').slice(0,40)||'plan',d=new Date();
   return{doc,name:`retirement-report-${nm}-${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}.pdf`}}finally{if(wasHidden){$('#res').hidden=true;$('#inp').hidden=false}}
@@ -614,7 +614,7 @@ function chart(id,kind){const fig=$(id),s=fig.querySelector('svg'),tip=fig.query
   s.addEventListener('pointermove',e=>{if(!G||!D)return;const b=s.getBoundingClientRect(),j=Math.floor((e.clientX-b.left-G.m.l)/G.bw),r=D.rows[j],xh=s.querySelector('.xh');
     if(!r){tip.style.display='none';xh&&xh.setAttribute('visibility','hidden');return}
     const cx=G.m.l+j*G.bw+G.bw/2;xh.setAttribute('x1',cx);xh.setAttribute('x2',cx);xh.setAttribute('visibility','visible');const t=D.t,n=D.names,a=v=>d0(v*(1-t)/r.F);
-    tip.innerHTML=`<strong>${r.y} · age${D.two?'s':''} ${r.alA?r.aA:'–'}${D.two?' / '+(r.alB?r.aB:'–'):''}</strong><br>`+(kind==='bar'?[[r.wa,`${n[0]} WRS`],[r.wb,`${n[1]} WRS`],[r.sa,`${n[0]} SS`],[r.sb,`${n[1]} SS`]].filter(x=>x[0]>0).map(x=>`<span>${x[1]}</span> ${a(x[0])}`).join('<br>')+(r.netPay?`<br><span>Paycheck</span> ${d0(r.netPay/r.F)}`:'')+(r.wd?`<br><span>From savings</span> ${a(r.wd)}`:'')+(r.oth?`<br><span>Other</span> ${a(r.oth)}`:'')+`<br><span>Spending</span> ${d0(r.need/r.F)}`+(r.short>1?`<br><span style="color:var(--bad)">Shortfall</span> ${a(r.short)}`:''):`<span>Balance</span> ${d0(r.bal/r.F)}<br><span>Nominal</span> ${d0(r.bal)}`);
+    tip.innerHTML=`<strong>${r.y} · age${D.two?'s':''} ${r.alA?r.aA:'–'}${D.two?' / '+(r.alB?r.aB:'–'):''}</strong><br>`+(kind==='bar'?[[r.wa,`${n[0]} WRS`],[r.wb,`${n[1]} WRS`],[r.sa,`${n[0]} SS`],[r.sb,`${n[1]} SS`]].filter(x=>x[0]>0).map(x=>`<span>${x[1]}</span> ${a(x[0])}`).join('<br>')+(r.netPay?`<br><span>Paycheck</span> ${d0(r.netPay/r.F)}`:'')+(r.wd?`<br><span>From retirement savings</span> ${a(r.wd)}`:'')+(r.oth?`<br><span>Other</span> ${a(r.oth)}`:'')+`<br><span>Spending</span> ${d0(r.need/r.F)}`+(r.short>1?`<br><span style="color:var(--bad)">Shortfall</span> ${a(r.short)}`:''):`<span>Balance</span> ${d0(r.bal/r.F)}<br><span>Nominal</span> ${d0(r.bal)}`);
     tip.style.display='block';const tw=tip.offsetWidth;tip.style.left=Math.max(0,cx+12+tw>G.W?cx-tw-12:cx+12)+'px';tip.style.top='8px'});
   s.addEventListener('pointerleave',()=>{tip.style.display='none';const xh=s.querySelector('.xh');xh&&xh.setAttribute('visibility','hidden')});
   const ro=new ResizeObserver(draw);ro.observe(s);return d=>{D=d;draw()}}
@@ -637,9 +637,9 @@ function render(){
   const inc=X=>{const w=X.wr&&X.wr.m0?X.wr.m0/fy(R,X.wr.sy):0,s=X.ss.b0/fy(R,X.ss.cy),sp=X.ss.sp0?X.ss.sp0/fy(R,Math.floor(X.ss.spAbs/12)):0;return{w,s:s+sp,t:w+s+sp}};
   const ia=inc(A),ib=inc(B);
   $('#kpis').className='kpis'+(two?'':' k3');$('#kpis').innerHTML=[[A,ia,'var(--wa)'],[B,ib,'var(--wb)']].slice(0,PP.length).map(([X,v,c])=>`<div class="kpi" style="--c:${c}"><b>${esc(X.p.name)}: pension + SS</b><div class="kv">${d0(v.t)}<span class="u">/mo</span></div><small>${X.wr?`WRS ${d0(v.w)} · `:''}SS ${d0(v.s)}, today's $</small></div>`).join('')+
-   `<div class="kpi" style="--c:var(--wd)"><b>Savings at first stop</b><div class="kv">${k$(atStop.bal/atStop.F)}</div><small>${R.dep===null?k$(endBal(R))+' left at the end':'runs out in '+R.dep}</small></div>`+
+   `<div class="kpi" style="--c:var(--wd)"><b>Retirement savings at first stop</b><div class="kv">${k$(atStop.bal/atStop.F)}</div><small>${R.dep===null?k$(endBal(R))+' left at the end':'runs out in '+R.dep}</small></div>`+
    `<div class="kpi" style="--c:${R.dep===null?'var(--acc)':'var(--bad)'}"><b>Spending you can sustain</b><div class="kv">${k$(sus)}<span class="u">/yr</span></div><small>after tax · you entered ${k$(C.h.spend)}</small></div>`;
-  $('#leg').innerHTML=[['wa',`${names[0]} WRS`],['wb',`${names[1]} WRS`],['sa',`${names[0]} SS`],['sb',`${names[1]} SS`],['pay','Paycheck'],['wd','From savings'],['oth','Other']].filter(x=>two||!['wb','sb'].includes(x[0])).map(([c,t])=>`<span><i style="background:var(--${c})"></i>${esc(t)}</span>`).join('')+'<span><i class="ln"></i>Spending, after tax</span>';
+  $('#leg').innerHTML=[['wa',`${names[0]} WRS`],['wb',`${names[1]} WRS`],['sa',`${names[0]} SS`],['sb',`${names[1]} SS`],['pay','Paycheck'],['wd','From retirement savings'],['oth','Other']].filter(x=>two||!['wb','sb'].includes(x[0])).map(([c,t])=>`<span><i style="background:var(--${c})"></i>${esc(t)}</span>`).join('')+'<span><i class="ln"></i>Spending, after tax</span>';
   c1({rows:out.filter(r=>r.retM>0),t:R.t,names:names.map(esc),two});c2({rows:out,t:R.t,names,two});
   for(const X of PP){const w=X.wr,n=X.p.name;
     if(w&&w.vested&&w.base){const td=w.base/fy(R,w.sy);if(td<278)warn.push(`WRS for ${n} is about ${d0(td)}/mo in today's dollars, under ETF's 2026 minimum of $278, so ETF would pay it as a one-time lump sum instead of monthly.`);else if(td<=577)warn.push(`WRS for ${n} is under ETF's 2026 lump-sum maximum ($577/mo in today's dollars), so a one-time lump sum is also an option.`)}
@@ -649,7 +649,7 @@ function render(){
     if(!X.ss.qual)warn.push(`Social Security credits for ${n}: ${X.ss.credits} of the 40 needed for a retirement benefit${two?'; spousal and survivor benefits can still apply':''}.`);
     if(X.ss.recY<Infinity&&X.ss.bF>X.ss.b0)warn.push(`Working after claiming: Social Security for ${n} is recomputed upward from ${X.ss.recY}.`);
     const r=X.byY[X.ss.cy];if(X.ss.claimM<X.ss.fra&&r&&r.m)warn.push(`Earnings test: ${n} claims Social Security before full retirement age while still working, so some benefits may be withheld (not modeled).`)}
-  if(R.dep!==null)warn.push(['bad',`Savings run out in ${R.dep} at this spending level.`]);
+  if(R.dep!==null)warn.push(['bad',`Retirement savings run out in ${R.dep} at this spending level.`]);
   $('#warns').innerHTML=warn.map(w=>Array.isArray(w)?`<li class="bad">${esc(w[1])}</li>`:`<li>${esc(w)}</li>`).join('');
   const T=(head,rows)=>`<thead><tr><th></th>${head.map(h=>`<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${rows.map(([k,...v])=>`<tr><td>${k}</td>${v.map(x=>`<td>${x}</td>`).join('')}</tr>`).join('')}</tbody>`;
   const W=X=>X.wr,wv=(X,f)=>X.wr?f(X.wr):'—';
@@ -673,16 +673,16 @@ function renderSlow(){
     const vs=[[`+$10,000 a year in pay`,{bump:10000}],[`−$10,000 a year in pay`,{bump:-10000}],[`Work one more year (to ${p.stop+1})`,{stop:p.stop+1}],[`Stop one year sooner (${p.stop-1})`,{stop:Math.max(C.h.startYear-1,p.stop-1)}]];
     for(const[label,ov]of vs){const o={[id]:ov},R=calc(C,o),m={A:mon(R,'A'),B:mon(R,'B')},d=X==='A'?['A','B']:['B','A'];
       rows+=`<tr><td>${esc(p.name)}: ${label}</td><td>${C[id].wrsOn?sg(m[X].w-b0[X].w):'—'}</td><td>${sg(m.A.s-b0.A.s+(two?m.B.s-b0.B.s:0))}</td><td>${sg(endBal(R)-endBal(base),k$)}</td><td>${sg(sustainable(C,o)-susB,k$)}</td></tr>`}}
-  $('#salImp').innerHTML=`<thead><tr><th>Change</th><th>Their WRS /mo</th><th>Household SS /mo</th><th>Savings at end</th><th>Sustainable /yr</th></tr></thead><tbody>${rows}</tbody>`;
+  $('#salImp').innerHTML=`<thead><tr><th>Change</th><th>Their WRS /mo</th><th>Household SS /mo</th><th>Retirement savings at end</th><th>Sustainable /yr</th></tr></thead><tbody>${rows}</tbody>`;
   /* WRS options */
   let ot='';for(const[id,X]of[['a','A'],['b','B']].slice(0,ids.length)){const x=base[X];if(!x.wr)continue;const O=base[X==='A'?'B':'A'];
     let r='';for(const[v,t]of OPTS.filter(o=>two||['life','g60','g180'].includes(o[0]))){const R=calc(C,{[id]:{opt:v}}),w=R[X].wr,m=w.m0/fy(R,w.sy),sv=v==='c75'||v==='r25'?.75:v==='c100'||v==='c180'?1:0;
       r+=`<tr class="${v===x.opt?'hl':''}"><td>${t}</td><td>${w.optF.toFixed(3)}</td><td>${d0(m)}</td><td>${!two?(v[0]==='g'?'beneficiary, rest of guarantee':'$0'):sv?d0(m*sv):v[0]==='g'?'rest of guarantee':'$0'}</td><td>${R.dep===null?k$(endBal(R)):'out '+R.dep}</td></tr>`}
-    ot+=`<h3>${esc(x.p.name)} — starts at ${mo(x.wr.ageM)}${two?`, ${esc(O.p.name)} ${(x.wr.spAge).toFixed(1)}`:''}</h3><div class="scroll"><table><thead><tr><th>Option</th><th>Factor</th><th>Monthly, today</th><th>To survivor</th><th>Savings at end</th></tr></thead><tbody>${r}</tbody></table></div>`}
+    ot+=`<h3>${esc(x.p.name)} — starts at ${mo(x.wr.ageM)}${two?`, ${esc(O.p.name)} ${(x.wr.spAge).toFixed(1)}`:''}</h3><div class="scroll"><table><thead><tr><th>Option</th><th>Factor</th><th>Monthly, today</th><th>To survivor</th><th>Retirement savings at end</th></tr></thead><tbody>${r}</tbody></table></div>`}
   $('#optT').innerHTML=ot||'<p class="note">Neither of you has a WRS pension switched on.</p>';
   /* claim matrix */
   const ages=[62,64,66,67,68,70];
-  if(!two){h=`<thead><tr><th>${esc(names[0])} claims at</th>${ages.map(a=>`<th>${a}</th>`).join('')}</tr></thead><tbody><tr><th>Savings at end</th>${ages.map(a=>{const R=calc(C,{a:{ssA:a,ssM:0}});return `<td class="${a===C.a.ssA&&!+C.a.ssM?'cur':''} ${R.dep!==null?'lo':''}">${R.dep===null?k$(endBal(R)):'out '+R.dep}</td>`}).join('')}</tr></tbody>`;$('#mxClaim').innerHTML=h;return}
+  if(!two){h=`<thead><tr><th>${esc(names[0])} claims at</th>${ages.map(a=>`<th>${a}</th>`).join('')}</tr></thead><tbody><tr><th>Retirement savings at end</th>${ages.map(a=>{const R=calc(C,{a:{ssA:a,ssM:0}});return `<td class="${a===C.a.ssA&&!+C.a.ssM?'cur':''} ${R.dep!==null?'lo':''}">${R.dep===null?k$(endBal(R)):'out '+R.dep}</td>`}).join('')}</tr></tbody>`;$('#mxClaim').innerHTML=h;return}
   h=`<thead><tr><th>${esc(names[0])} ↓ / ${esc(names[1])} →</th>${ages.map(a=>`<th>${a}</th>`).join('')}</tr></thead><tbody>`;
   for(const aa of ages){h+=`<tr><th>${aa}</th>`;for(const ab of ages){const R=calc(C,{a:{ssA:aa,ssM:0},b:{ssA:ab,ssM:0}});const cur=aa===C.a.ssA&&!+C.a.ssM&&ab===C.b.ssA&&!+C.b.ssM;h+=`<td class="${cur?'cur':''} ${R.dep!==null?'lo':''}">${R.dep===null?k$(endBal(R)):'out '+R.dep}</td>`}h+='</tr>'}
   $('#mxClaim').innerHTML=h+'</tbody>';

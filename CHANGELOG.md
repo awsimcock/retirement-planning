@@ -2,6 +2,11 @@
 
 What's changed in the WRS Retirement Calculator, newest first. ← [Back to the guide](guide.html)
 
+## 3.2 — November 30, 2026
+
+**Changed**
+- **"Retirement savings" wording:** the app now says "retirement savings" instead of just "savings" throughout the title, inputs, charts, tables, warnings and PDF report. For example, "Retirement savings now, all accounts," "From retirement savings," "Retirement savings at first stop" and "Retirement savings at end."
+
 ## 3.1 — November 30, 2026
 
 **Changed**
