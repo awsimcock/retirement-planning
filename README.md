@@ -2,7 +2,7 @@
 
 A free, browser-only retirement calculator for Wisconsin Retirement System (WRS) members. It projects a WRS pension, Social Security and personal savings year by year, in today's dollars, for one person or a couple.
 
-**Use it:** https://awsimcock.github.io/retirement-planning/
+**Use it:** https://awsimcock.github.io/retirement-planning/ · **What's new:** [changelog](changelog.html)
 
 Nothing you type or import leaves your browser. There is no server, no tracking and no account.
 
@@ -37,6 +37,41 @@ Nothing you type or import leaves your browser. There is no server, no tracking 
 7. **Check the economic assumptions.** These are inflation, wage growth and the WRS annual adjustment. You can also model a Social Security trust fund shortfall.
 
 Start with "Spending you can sustain": if it's at or above what you entered, the plan works under these assumptions.
+
+## WRS payout options and additional contributions
+
+### How the pension can be paid
+
+At retirement you choose one payment option for your WRS annuity. The calculator applies ETF's actual option factors for each choice, using both your age and your spouse's age when the annuity starts.
+
+| Option | What you get | What a surviving spouse gets |
+| --- | --- | --- |
+| Life only | The full amount, for your life | Nothing |
+| Life, 60 or 180 payments guaranteed | Slightly less | The rest of the 60 or 180 payments, if you die first |
+| Joint and survivor 75% | Less | 75% for their life |
+| Joint and survivor 100% | Less again | 100% for their life |
+| J&S 100% with 180 guaranteed | About the same as 100% | 100% for their life; payments continue to a beneficiary until 180 have been made |
+| J&S reduced 25% | More than the 100% option | Payment drops by a quarter at the first death, whoever dies first |
+
+If your spouse dies within 5 years of the start date, the 75% and 100% options go back up to the life-only amount. The "WRS payment options" table shows every choice side by side: your monthly amount, the survivor's amount and household savings at the end.
+
+**Small pensions:** ETF has a minimum and maximum for monthly payments. [In 2026, the minimum amount is $278 and the maximum amount is $577](https://etf.wi.gov/retirement/planning-retirement/annuity-payment-options). Below the minimum, ETF pays a one-time lump sum. Between the two, you can choose a lump sum or monthly payments. Above the maximum, it's monthly only. The calculator warns you when your pension falls in either range, comparing in today's dollars.
+
+### Additional contributions
+
+Additional contributions are optional after-tax money you add to your own WRS account while you're working. They're a simple way to buy more guaranteed lifetime income.
+
+- **Who can contribute:** [you must be an active WRS employee](https://etf.wi.gov/retirement/saving-retirement/increase-your-retirement-benefit/additional-contributions). You pay by payroll deduction (if your employer offers it), online or by check, up to IRS Section 415(c) limits.
+- **What they earn:** the same effective rate as your required contributions. Enter your own assumption; the default is 5%.
+- **How they're paid:** at retirement they can be paid as a lump sum, as a life annuity, or as an [annuity certain for 24 to 180 months](https://etf.wi.gov/publications/et4319pdf). A lump sum can be rolled over. They can also stay on deposit until required minimum distribution age.
+
+**In the calculator** (WRS section → "Additional contributions"), enter your current balance, how much you'll add each year while working, the interest rate, and how you want it paid:
+
+- **Monthly for life:** converted with ETF's money purchase age factor, paid in the same option as your pension (so a 100% joint and survivor option covers it too), and adjusted each year like the pension.
+- **Monthly for a set number of months (24–180):** a fixed payment using WRS's 5% assumed rate. If you die first, it continues to your spouse until the months run out.
+- **Lump sum:** added to your savings at the age you choose.
+
+Additional contributions are counted on top of your other savings. If you'd move money from your 457 or IRA instead, lower your saved % or extra savings to match. Payouts are taxed at your flat rate, which overstates tax a little, since the after-tax money you put in comes back tax-free.
 
 ## How inflation is handled
 
@@ -81,3 +116,4 @@ There is no build step. GitHub Pages serves the `main` branch root.
 
 - `index.html` is the calculator: one self-contained file with no dependencies apart from Google Fonts.
 - `guide.html` is this README shown as a web page, linked from the top of the calculator. It reads `README.md` when it loads, so editing the README updates the guide page too.
+- `changelog.html` shows `CHANGELOG.md` the same way.

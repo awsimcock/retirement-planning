@@ -173,6 +173,8 @@ footer{color:var(--mute);font-size:14px}footer ul{padding-left:20px;margin:0 0 8
 <li>Early-age reduction: 0.4% a month before 57, then 0.4% less 0.001111% per month of service for each month before 65. Normal age is 65, or 57 with 30 years (54, or 53 with 25, for protective). This matches every cell of ETF's chart and handles partial years.</li>
 <li>Earliest start is 55 (50 for protective), and never before the month after you leave WRS work.</li>
 <li>Money purchase uses ETF's published age factors. ETF pays the higher of formula or money purchase, then applies the payment-option factor from ET-4107's tables for both ages.</li>
+<li>Additional contributions: the balance grows at the interest rate you enter, plus yearly deposits while in WRS work. They are paid in one of three ways. A life annuity uses ETF's money purchase factor and the pension's option factor, and it's adjusted like the pension. An annuity certain for 24–180 months uses WRS's 5% assumed rate. A lump sum goes into savings at the age you choose. Unvested members get a lump sum. Deposits made after one person has retired come out of the working person's take-home pay.</li>
+<li>Minimum and maximum: under ETF's 2026 minimum of $278/mo, the pension is paid as a lump sum; up to $577/mo, a lump sum is an option. Both are compared in today's dollars, and the page warns rather than switching to a lump sum.</li>
 <li>Survivor rules: 75% and 100% options pay the spouse 75% or 100% and pop back up to the life amount if the spouse dies within 5 years. Reduced 25% drops by a quarter at the first death. The 60- and 180-payment guarantees pay only for the rest of the guarantee.</li>
 <li>Vesting: anyone first employed on or after July 1, 2011 needs 5 years of service.</li>
 </ul>
@@ -194,7 +196,7 @@ footer{color:var(--mute);font-size:14px}footer ul{padding-left:20px;margin:0 0 8
 <li>WRS service: service is months worked ÷ 12, which assumes full-time work. Past best-year earnings are assumed to be full years. Teacher fiscal years are treated as calendar years.</li>
 <li>WRS vesting: people first employed before July 1, 2011 are treated as vested.</li>
 <li>WRS categories: Executive/elected and Protective without Social Security aren't offered.</li>
-<li>WRS not modeled: Variable Trust Fund, accelerated payment option, lump sum for very small annuities, and sick leave conversion credits (worth checking for state and UW employees).</li>
+<li>WRS not modeled: Variable Trust Fund (including the Variable half of additional contributions), accelerated payment option, the tax-free return of after-tax additional contributions (all payouts are taxed at the flat rate, which overstates tax a little), annuity certain adjustments (payments are fixed), and sick leave conversion credits (worth checking for state and UW employees).</li>
 <li>Option-factor ages: these are interpolated between ETF's printed ages. Outside member ages 50–70 or spouse 45–65, the nearest printed factor is used with a warning.</li>
 <li>Annual timing: annuity adjustments and COLAs apply once a year. Delayed credits are counted at once rather than the following January.</li>
 <li>Social Security not modeled: the earnings test for claiming early while working (flagged when it applies), children's and divorced-spouse benefits, and the family maximum. A survivor is assumed to switch to the survivor benefit when they claim, or the year after the death if later; the strategy of taking one benefit first and switching to the other later isn't modeled.</li>
@@ -293,7 +295,19 @@ function person(h,p,CP){
     f=Math.max(0,f);const formula=raw*f;
     let mp=0;if(+p.mpBal>0){let b=+p.mpBal;const r=p.mpInt/100;for(const row of rows)if(row.w)b=b*(1+r)+row.sal*row.m/12*p.mpRate/100;b*=(1+r)**Math.max(0,(sAbs-termAbs)/12);mp=b*lin(MPF,ageM/12,50)}
     const vested=(+p.hire<2011&&svc>0)||svc>=5;
-    wr={fae,svc,mult,cap,raw,f,nra,formula,mp,vested,life:vested?Math.max(formula,mp):0,sAbs,sy:Math.floor(sAbs/12),smi:sAbs%12,ageM,top,prot,optF:1,m0:0};
+    /* additional contributions: after-tax deposits that earn the effective rate; paid at retirement as a life annuity (same option), an annuity certain, or a lump sum */
+    const ii=h.infl/100,acR=(+p.acRate||0)/100;let acBal=+p.acBal||0;
+    for(const row of rows)acBal=acBal*(1+acR)+(row.w?(+p.acAmt||0)*(1+ii)**(row.y-h.startYear)*row.m/12:0);
+    let acHow=p.acPay||'life',acPayAbs=sAbs,acLife=0,acCert=0,acN=clamp(+p.acN||120,24,180),acLump=0,acLumpY=null;
+    if(acBal>0){
+      if(acHow!=='lump'&&!vested)acHow='lump';
+      if(acHow==='lump')acPayAbs=Math.max(termAbs,birthAbs+clamp(+p.acLumpA||65,40,80)*12);
+      const acAt=acBal*(1+acR)**Math.max(0,(acPayAbs-termAbs)/12);acBal=acAt;
+      if(acHow==='life')acLife=acAt*lin(MPF,ageM/12,50);
+      else if(acHow==='certain'){const ir=0.05/12;acCert=acAt*ir/(1-(1+ir)**-acN)}
+      else{acLump=acAt;acLumpY=Math.floor(acPayAbs/12)}
+    }
+    wr={fae,svc,mult,cap,raw,f,nra,formula,mp,vested,acBal,acHow,acLife,acCert,acN,acLump,acLumpY,acPayAbs,base:vested?Math.max(formula,mp):0,life:(vested?Math.max(formula,mp):0)+acLife,sAbs,sy:Math.floor(sAbs/12),smi:sAbs%12,ageM,top,prot,optF:1,m0:0};
   }
   return{p,birthAbs,termAbs,rows,ss,wr,warn,deathY:p.by+p.plan,H,byY:Object.fromEntries(rows.map(r=>[r.y,r]))};
 }
@@ -314,6 +328,7 @@ function ssSurv(S,D,y,CP){ /* survivor S after deceased D, annual */
   const early=S.ss.sfra-(sAbs-S.ss.ssBase),red=early>0?.285*early/(S.ss.sfra-720):0;
   return base*(1-red)*(y===sy?12-sAbs%12:12);
 }
+function acCertPay(X,O,y,two){const w=X.wr;if(!w||!w.acCert)return 0;const lo=Math.max(y*12,w.sAbs),hi=Math.min((y+1)*12,w.sAbs+w.acN);if(hi<=lo)return 0;return(y<=X.deathY||(two&&y<=O.deathY))?w.acCert*(hi-lo):0}
 function wrsPay(X,O,y,two){
   const w=X.wr;if(!w||!w.m0||y<w.sy)return 0;
   const base=w.m0*(1+X.h.adj/100)**(y-w.sy)*(y===w.sy?12-w.smi:12),opt=X.opt;
@@ -340,10 +355,11 @@ function calc(S,o={}){
     let contrib=0,netPay=0,anyWork=0,maxOv=0;
     for(const X of P){if(y>X.deathY)continue;const r=X.byY[y];if(!r||!r.m)continue;anyWork=Math.max(anyWork,r.m);
       contrib+=r.sal*r.m/12*X.p.savePct/100;
-      const ov=Math.max(0,Math.min(y*12+r.m,(y+1)*12)-Math.max(y*12,first));maxOv=Math.max(maxOv,ov);netPay+=r.sal/12*ov*Math.max(0,1-wt-X.p.savePct/100)}
+      const ov=Math.max(0,Math.min(y*12+r.m,(y+1)*12)-Math.max(y*12,first));maxOv=Math.max(maxOv,ov);let np=r.sal/12*ov*Math.max(0,1-wt-X.p.savePct/100);if(X.p.wrsOn&&r.w&&ov)np-=Math.min(np,(+X.p.acAmt||0)*F*ov/12);netPay+=np}
     /* extra savings: before anyone retires it's outside the spending model; once someone has retired it comes out of the working person's take-home pay, capped at that pay */
     const ex=(+h.contrib||0)*F/12,exRet=Math.min(netPay,ex*Math.min(maxOv,anyWork));contrib+=ex*Math.max(0,anyWork-maxOv)+exRet;netPay-=exRet;
-    const wa=wrsPay(A,B,y,two),wb=two?wrsPay(B,A,y,two):0;
+    const wa=wrsPay(A,B,y,two)+acCertPay(A,B,y,two),wb=two?wrsPay(B,A,y,two)+acCertPay(B,A,y,two):0;
+    let lump=0;for(const X of P)if(X.wr&&X.wr.acLumpY===y&&(y<=X.deathY||(two&&y<=(X===A?B:A).deathY)))lump+=X.wr.acLump;
     let sa=0,sb=0;
     if(!two)sa=alA?ssOwn(A,y,CP):0;
     else{if(alA)sa=alB?ssOwn(A,y,CP)+ssSp(A,y,CP):Math.max(ssOwn(A,y,CP),ssSurv(A,B,y,CP));
@@ -353,16 +369,16 @@ function calc(S,o={}){
     const retM=clamp((y+1)*12-Math.max(first,y*12),0,12),need=spend*F*(!two||(alA&&alB)?1:h.survSpend/100)*retM/12;
     const netInc=(wa+wb+sa+sb+oth)*(1-t)+netPay,gap=need-netInc;
     let wd=gap>0?gap/(1-t):0;const surplus=gap<0?-gap:0,rate=(anyWork?h.rW:h.rR)/100;
-    bal=bal*(1+rate)+(contrib+surplus-wd)*(1+rate/2);let short=0;
+    bal=bal*(1+rate)+(contrib+lump+surplus-wd)*(1+rate/2);let short=0;
     if(bal<0){short=-bal/(1+rate/2);wd=Math.max(0,wd-short);bal=0;if(dep===null&&short>1)dep=y}
-    out.push({y,aA:y-A.p.by,aB:y-B.p.by,F,retM,alA,alB,salA:A.byY[y]&&alA?A.byY[y].sal*A.byY[y].m/12:0,salB:B.byY[y]&&alB?B.byY[y].sal*B.byY[y].m/12:0,contrib,netPay,wa,wb,sa,sb,oth,need,wd,short,bal});
+    out.push({y,aA:y-A.p.by,aB:y-B.p.by,F,retM,alA,alB,salA:A.byY[y]&&alA?A.byY[y].sal*A.byY[y].m/12:0,salB:B.byY[y]&&alB?B.byY[y].sal*B.byY[y].m/12:0,contrib,lump,netPay,wa,wb,sa,sb,oth,need,wd,short,bal});
   }
   return{A,B,P,two,out,dep,first,spend,h,t,CP};
 }
 function sustainable(S,o={}){let lo=0,hi=Math.max(400000,S.h.spend*4);for(let k=0;k<26;k++){const m=(lo+hi)/2;calc(S,{...o,spend:m}).dep===null?lo=m:hi=m}return lo}
 
 /* ---------- state ---------- */
-const PA={name:'You',by:1975,bm:6,plan:92,stop:2037,wrsOn:true,wrsA:65,wrsM:0,ssA:67,ssM:0,sal0:95000,raise:3,savePct:10,cat:'gen',hire:2025,pre:0,post:1,past:'88000',opt:'c100',mpBal:0,mpRate:14,mpInt:5,hist:'',sal:{},bday:15};
+const PA={name:'You',by:1975,bm:6,plan:92,stop:2037,wrsOn:true,wrsA:65,wrsM:0,ssA:67,ssM:0,sal0:95000,raise:3,savePct:10,cat:'gen',hire:2025,pre:0,post:1,past:'88000',opt:'c100',mpBal:0,mpRate:14,mpInt:5,acBal:0,acAmt:0,acRate:5,acPay:'life',acN:120,acLumpA:65,hist:'',sal:{},bday:15};
 const PB={...PA,name:'Spouse',by:1977,bm:9,plan:95,stop:2039,wrsOn:false,ssA:67,sal0:72000,raise:3,savePct:8,hire:2012,post:0,past:'',opt:'life',sal:{}};
 const HD={startYear:NOW,bal:450000,contrib:6000,rW:6,rR:5,spend:90000,survSpend:70,tax:15,wageTax:28,othAmt:0,othY:NOW,othEnd:0,othInf:true,infl:2.5,wage:3.5,adj:1,hair:false,hairY:2033,hairP:78,two:true};
 function sampleHist(by,lo,hiR){const L=[];for(let y=by+22;y<NOW;y++){const r=Math.min(hiR,lo+(y-by-22)*0.05);L.push(y+', '+Math.round(AWI[Math.min(y,2025)]*r*(y>2025?1.04:1)))}return L.join('\n')}
@@ -416,7 +432,15 @@ function personHTML(id){const P=`data-p="${id}"`;return `
 <p class="hint">The option factor uses both your ages when the annuity starts; see “WRS payment options” for every choice side by side.</p>
 <details><summary class="note" style="cursor:pointer;padding:8px 0">Money purchase check (optional)</summary><div class="row three">
 <label><span>Account balance ($)</span><input type="number" ${P} data-k="mpBal"></label><label><span>Contribution rate (%)</span><input type="number" step="0.1" ${P} data-k="mpRate"></label><label><span>Interest (%/yr)</span><input type="number" step="0.1" ${P} data-k="mpInt"></label></div>
-<p class="hint">Employee + employer balance from your ETF statement. Converted with ETF's money purchase factors.</p></details></div>
+<p class="hint">Employee + employer balance from your ETF statement. Converted with ETF's money purchase factors.</p></details>
+<details><summary class="note" style="cursor:pointer;padding:8px 0">Additional contributions (optional)</summary><div class="row">
+<label><span>Additional contributions balance now ($)</span><input type="number" ${P} data-k="acBal"></label>
+<label><span>Add per year while in WRS work (today's $)</span><input type="number" ${P} data-k="acAmt"></label>
+<label><span>Interest credited (%/yr)</span><input type="number" step="0.1" ${P} data-k="acRate"></label>
+<label><span>Paid out as</span><select ${P} data-k="acPay"><option value="life">Monthly for life</option><option value="certain">Monthly, set months</option><option value="lump">Lump sum into savings</option></select></label>
+<label><span>Months, if a set number (24–180)</span><input type="number" min="24" max="180" ${P} data-k="acN"></label>
+<label><span>Age for the lump sum</span><input type="number" ${P} data-k="acLumpA"></label></div>
+<p class="hint">Optional after-tax money you add to your WRS account while working, by payroll deduction or direct payment. It earns the same effective rate as your required contributions, within IRS 415(c) limits. It's separate from the formula and money purchase benefits. At retirement it can be paid monthly for life (in the same option as the pension), monthly for 24–180 months, or as a lump sum you can roll over. It's counted on top of your other savings; if it replaces some of them, lower your saved % or extra savings.</p></details></div>
 </div></details>
 <details class="sec" open><summary>Social Security earnings</summary><div class="body">
 <div class="drop" data-drop="${id}">Drop the ssa.gov XML here, or <label style="display:inline;color:var(--acc);cursor:pointer;text-decoration:underline">choose a file<input type="file" data-file="${id}" accept=".xml,.csv,.txt,text/xml,text/plain" hidden></label></div>
@@ -499,6 +523,8 @@ function render(){
   $('#leg').innerHTML=[['wa',`${names[0]} WRS`],['wb',`${names[1]} WRS`],['sa',`${names[0]} SS`],['sb',`${names[1]} SS`],['pay','Paycheck'],['wd','From savings'],['oth','Other']].filter(x=>two||!['wb','sb'].includes(x[0])).map(([c,t])=>`<span><i style="background:var(--${c})"></i>${esc(t)}</span>`).join('')+'<span><i class="ln"></i>Spending, after tax</span>';
   c1({rows:out.filter(r=>r.retM>0),t:R.t,names:names.map(esc),two});c2({rows:out,t:R.t,names,two});
   for(const X of PP){const w=X.wr,n=X.p.name;
+    if(w&&w.vested&&w.base){const td=w.base/fy(R,w.sy);if(td<278)warn.push(`WRS for ${n} is about ${d0(td)}/mo in today's dollars, under ETF's 2026 minimum of $278, so ETF would pay it as a one-time lump sum instead of monthly.`);else if(td<=577)warn.push(`WRS for ${n} is under ETF's 2026 lump-sum maximum ($577/mo in today's dollars), so a one-time lump sum is also an option.`)}
+    if(w&&!w.vested&&w.acBal>0)warn.push(`${n} isn't vested, so additional contributions are paid as a lump sum.`);
     if(w&&!w.vested)warn.push(['bad',`Not vested in WRS: ${n} has ${w.svc.toFixed(1)} years. Anyone first hired on or after July 1, 2011 needs 5 years; until then it's only a refund of their own contributions.`]);
     if(w&&w.optOut)warn.push(`For ${n}, the ages fall outside ETF's printed option table (member 50–70, spouse 45–65); the nearest factor is used. Check ETF's calculator.`);
     if(!X.ss.qual)warn.push(`Social Security credits for ${n}: ${X.ss.credits} of the 40 needed for a retirement benefit${two?'; spousal and survivor benefits can still apply':''}.`);
@@ -508,9 +534,9 @@ function render(){
   $('#warns').innerHTML=warn.map(w=>Array.isArray(w)?`<li class="bad">${esc(w[1])}</li>`:`<li>${esc(w)}</li>`).join('');
   const T=(head,rows)=>`<thead><tr><th></th>${head.map(h=>`<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${rows.map(([k,...v])=>`<tr><td>${k}</td>${v.map(x=>`<td>${x}</td>`).join('')}</tr>`).join('')}</tbody>`;
   const W=X=>X.wr,wv=(X,f)=>X.wr?f(X.wr):'—';
-  $('#wrsT').innerHTML=T(NN,[['Final avg. monthly earnings',...PP.map(X=>wv(X,w=>d0(w.fae)))],['Service',...PP.map(X=>wv(X,w=>w.svc.toFixed(2)+' yrs'))],['Multiplier',...PP.map(X=>wv(X,w=>w.mult.toFixed(2)+'%'+(w.mult>w.cap?' → '+w.cap+'%':'')))],['Unreduced',...PP.map(X=>wv(X,w=>d0(w.raw)))],['Age reduction',...PP.map(X=>wv(X,w=>w.f.toFixed(3)))],['Money purchase',...PP.map(X=>wv(X,w=>w.mp?d0(w.mp):'—'))],['Life annuity',...PP.map(X=>wv(X,w=>d0(w.life)))],['Option',...PP.map(X=>wv(X,w=>esc(OPTN[X.p.opt])))],['Option factor',...PP.map(X=>wv(X,w=>w.optF.toFixed(3)))],['Monthly, nominal',...PP.map(X=>wv(X,w=>w.vested?d0(w.m0):'not vested'))],['Monthly, today',...PP.map(X=>wv(X,w=>d0(w.m0/fy(R,w.sy))))]]);
+  $('#wrsT').innerHTML=T(NN,[['Final avg. monthly earnings',...PP.map(X=>wv(X,w=>d0(w.fae)))],['Service',...PP.map(X=>wv(X,w=>w.svc.toFixed(2)+' yrs'))],['Multiplier',...PP.map(X=>wv(X,w=>w.mult.toFixed(2)+'%'+(w.mult>w.cap?' → '+w.cap+'%':'')))],['Unreduced',...PP.map(X=>wv(X,w=>d0(w.raw)))],['Age reduction',...PP.map(X=>wv(X,w=>w.f.toFixed(3)))],['Money purchase',...PP.map(X=>wv(X,w=>w.mp?d0(w.mp):'—'))],['Life annuity',...PP.map(X=>wv(X,w=>d0(w.life)))],['Option',...PP.map(X=>wv(X,w=>esc(OPTN[X.p.opt])))],['Option factor',...PP.map(X=>wv(X,w=>w.optF.toFixed(3)))],['Monthly, nominal',...PP.map(X=>wv(X,w=>w.vested?d0(w.m0):'not vested'))],['Additional contributions',...PP.map(X=>wv(X,w=>w.acBal>0?d0(w.acBal)+' → '+(w.acHow==='life'?d0(w.acLife)+'/mo life':w.acHow==='certain'?d0(w.acCert)+'/mo × '+w.acN:'lump '+w.acLumpY):'—'))],['Monthly, today',...PP.map(X=>wv(X,w=>d0(w.m0/fy(R,w.sy))))]]);
   $('#ssT').innerHTML=T(NN,[['Years on record',...PP.map(X=>X.ss.n)],['SS credits',...PP.map(X=>Math.min(X.ss.credits,99)+(X.ss.qual?'':' (need 40)'))],['AIME',...PP.map(X=>d0(X.ss.aime))],['Bend points',...PP.map(X=>`${d0(X.ss.b1)} / ${d0(X.ss.b2)}`)],['PIA at 62',...PP.map(X=>d0(X.ss.pia62))],['Full retirement age',...PP.map(X=>mo(X.ss.fra))],['Claim factor',...PP.map(X=>(X.ss.fac*100).toFixed(1)+'%')],['Own benefit, nominal',...PP.map(X=>d0(X.ss.b0))],['Spousal top-up',...PP.map(X=>X.ss.sp0?d0(X.ss.sp0):'—')],['Total, today',...PP.map(X=>d0(inc(X).s))]]);
-  $('#yrT').innerHTML=`<thead><tr><th>Year</th><th>Ages</th><th>${esc(names[0])} pay</th>${two?`<th>${esc(names[1])} pay</th>`:''}<th>Saved</th><th>Paycheck</th><th>WRS</th><th>SS</th><th>Other</th><th>Withdrawn</th><th>Balance</th></tr></thead><tbody>${out.map(r=>`<tr><td>${r.y}</td><td>${r.alA?r.aA:'–'}${two?' / '+(r.alB?r.aB:'–'):''}</td><td>${d0(r.salA/r.F)}</td>${two?`<td>${d0(r.salB/r.F)}</td>`:''}<td>${d0(r.contrib/r.F)}</td><td>${d0(r.netPay/r.F)}</td><td>${d0((r.wa+r.wb)/r.F)}</td><td>${d0((r.sa+r.sb)/r.F)}</td><td>${d0(r.oth/r.F)}</td><td>${d0(r.wd/r.F)}${r.short>1?' ⚠':''}</td><td>${d0(r.bal/r.F)}</td></tr>`).join('')}</tbody>`;
+  $('#yrT').innerHTML=`<thead><tr><th>Year</th><th>Ages</th><th>${esc(names[0])} pay</th>${two?`<th>${esc(names[1])} pay</th>`:''}<th>Saved</th><th>WRS lump</th><th>Paycheck</th><th>WRS</th><th>SS</th><th>Other</th><th>Withdrawn</th><th>Balance</th></tr></thead><tbody>${out.map(r=>`<tr><td>${r.y}</td><td>${r.alA?r.aA:'–'}${two?' / '+(r.alB?r.aB:'–'):''}</td><td>${d0(r.salA/r.F)}</td>${two?`<td>${d0(r.salB/r.F)}</td>`:''}<td>${d0(r.contrib/r.F)}</td><td>${d0(r.lump/r.F)}</td><td>${d0(r.netPay/r.F)}</td><td>${d0((r.wa+r.wb)/r.F)}</td><td>${d0((r.sa+r.sb)/r.F)}</td><td>${d0(r.oth/r.F)}</td><td>${d0(r.wd/r.F)}${r.short>1?' ⚠':''}</td><td>${d0(r.bal/r.F)}</td></tr>`).join('')}</tbody>`;
   for(const id of['a','b']){const X=id==='a'?A:B,n=Object.keys(X.H.earn).length,used=Object.keys(X.H.earn).filter(y=>+y<C.h.startYear).length;$('#hm-'+id).textContent=n?`${n} years read${used<n?`; ${n-used} from ${C.h.startYear} on are replaced by the salary table`:''}.`:'No earnings history yet.'}
 }
 function renderSlow(){
