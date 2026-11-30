@@ -138,7 +138,7 @@ footer{color:var(--mute);font-size:14px}footer ul{padding-left:20px;margin:0 0 8
 <details class="sec"><summary>Save and share</summary><div class="body">
 <p class="hint" style="margin-top:0">Your inputs are kept in this browser only. Anyone else who opens the link sees the sample numbers. A scenario copied from the single-person calculator can be pasted here too; it loads as the first person.</p>
 <div class="btns"><button type="button" id="dl">Save scenario file</button><label class="ghostBtn" tabindex="0">Open scenario file<input type="file" id="ul" accept=".json,application/json" hidden></label></div>
-<p class="hint" id="fileMsg">Saves everything, including both earnings records, as a .json file you can keep, back up or open on another device. Some embedded viewers block downloads; if Save does nothing, use Copy below.</p>
+<p class="hint" id="fileMsg">Saves everything, including both earnings records, as a .json file you can keep, back up or open on another device. If your viewer can't save files, use Copy below.</p>
 <div class="btns"><button type="button" id="cpy" class="ghost">Copy our scenario</button><button type="button" class="ghost" id="ld">Load pasted scenario</button><button type="button" class="ghost" id="rst">Reset to sample</button></div>
 <textarea id="io" style="margin-top:10px;min-height:90px" placeholder="Paste a copied scenario here, then press Load" aria-label="Scenario text"></textarea>
 <p class="hint" id="ioMsg"></p>
@@ -481,10 +481,12 @@ function loadScenario(o){if(!o||typeof o!=='object')throw 0;
     const pk=['by','bm','plan','stop','wrsA','wrsM','ssA','ssM','sal0','raise','cat','hire','pre','post','past','mpBal','mpRate','mpInt','hist','sal'];n.a={...n.a,name:'You',savePct:0};for(const k of pk)if(k in o)n.a[k]=o[k];n.a.opt='life';n.sample=false;S=n}
   else throw 0;S.sample=false;syncInputs()}
 $('#ld').onclick=()=>{try{loadScenario(JSON.parse($('#io').value));$('#ioMsg').textContent='Scenario loaded.'}catch(e){$('#ioMsg').textContent='That text isn’t a copied scenario.'}};
-$('#dl').onclick=()=>{try{const c=clean(),nm=[c.a.name].concat(S.h.two?[c.b.name]:[]).join('-').replace(/[^A-Za-z0-9-]+/g,'').slice(0,40)||'scenario',d=new Date(),day=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
-  const blob=new Blob([JSON.stringify({app:'wrs-retirement-calculator',version:1,saved:d.toISOString(),...S},null,1)],{type:'application/json'}),a=document.createElement('a');
-  a.href=URL.createObjectURL(blob);a.download=`retirement-scenario-${nm}-${day}.json`;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
-  $('#fileMsg').textContent=`Saved ${a.download} to your downloads. It contains salaries and earnings records, so keep it private.`}catch(e){$('#fileMsg').textContent='This viewer blocked the download. Use Copy below instead.'}};
+let dlCap=null;try{if(window.claude&&typeof window.claude.use==='function')window.claude.use('downloads').then(d=>{dlCap=d}).catch(()=>{})}catch(e){}
+$('#dl').onclick=async()=>{const msg=$('#fileMsg');try{const c=clean(),nm=[c.a.name].concat(S.h.two?[c.b.name]:[]).join('-').replace(/[^A-Za-z0-9-]+/g,'').slice(0,40)||'scenario',d=new Date(),day=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+  const json=JSON.stringify({app:'wrs-retirement-calculator',version:1,saved:d.toISOString(),...S},null,1),name=`retirement-scenario-${nm}-${day}.json`;
+  if(dlCap){try{await dlCap.save({filename:name,data:json});msg.textContent=`Saved ${name}. It contains salaries and earnings records, so keep it private.`}catch(err){const code=err&&err.code;msg.textContent=code==='declined'?'Save cancelled.':code==='rate_limited'?'A save prompt is already open; try again in a moment.':'This viewer can’t save files. Use Copy below instead.'}return}
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([json],{type:'application/json'}));a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+  msg.textContent=`Saved ${name} to your downloads. It contains salaries and earnings records, so keep it private.`}catch(e){msg.textContent='This viewer blocked the download. Use Copy below instead.'}};
 $('#ul').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(!f)return;f.text().then(t=>{try{loadScenario(JSON.parse(t));$('#fileMsg').textContent=`Opened ${f.name}.`}catch(err){$('#fileMsg').textContent=`${f.name} isn’t a saved scenario file.`}})});
 document.querySelector('.ghostBtn').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();$('#ul').click()}});
 $('#rst').onclick=()=>{S=fresh();syncInputs();$('#ioMsg').textContent='Reset to the sample.'};
