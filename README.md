@@ -32,7 +32,7 @@ The calculator has two tabs: **1 · Enter your information** (where it opens) an
 
 1. **Clear the sample numbers.** "Save, load and share" is the first box on the left. Press "Clear sample data" to start with blank amounts, or "Open scenario file" to load one you saved.
 1. **Choose one or two people.** Tick "Include a spouse or partner" to plan as a couple.
-2. **Enter the dates for each person.** Add the birth date and plan-to age, then the last year working, the WRS start age and the Social Security claim age.
+2. **Enter the dates for each person.** Add the birth date and plan-to age, then the last year working and the Social Security claim age. The WRS pension starts right after the last year working unless you untick that and choose a later age.
 3. **Fill in the salary table.** Grey numbers are projections; type over any year. Set the months worked in the final year.
 4. **Set up WRS.** Enter the category, first WRS year, service before 2000 and since, best past earnings years and payment option.
 5. **Import Social Security earnings.** Drop in the XML file, or paste "year, amount" lines.

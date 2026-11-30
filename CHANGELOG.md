@@ -2,6 +2,15 @@
 
 What's changed in the WRS Retirement Calculator, newest first. ← [Back to the guide](guide.html)
 
+## 3.1 — November 30, 2026
+
+**Changed**
+- **WRS start date:** the pension now starts right after the last year working by default (the month after the last month worked, but not before 55, or 50 for protective). Untick "Right after the last year working" to enter a later start age. The calculated start month and age are shown under the box.
+- **Saved plans:** plans saved before this change keep the start age they had.
+
+**Added**
+- **Tests:** three new checks on the start date, now 171 in all.
+
 ## 3.0 — November 30, 2026
 
 **Changed**

@@ -192,7 +192,7 @@ footer{color:var(--mute);font-size:14px}footer ul{padding-left:20px;margin:0 0 8
 <li>Final average earnings: the three highest years of WRS earnings (not necessarily consecutive) ÷ service in those years ÷ 12.</li>
 <li>Multipliers: General and teacher 1.765% for service before 2000 and 1.6% after; Protective with Social Security 2.165% and 2.0%. The benefit is capped at 70% of final average earnings (65% for protective).</li>
 <li>Early-age reduction: 0.4% a month before 57, then 0.4% less 0.001111% (0.4% ÷ 360) per month of service for each month before 65. Normal age is 65, or 57 with 30 years (54, or 53 with 25, for protective). This matches every cell of ETF's chart and handles partial years.</li>
-<li>Earliest start is 55 (50 for protective), and never before the month after you leave WRS work.</li>
+<li>Start date: by default the pension starts the month after the last month worked, as the annuity can begin the day after you leave. You can untick that and choose a later age. It never starts before 55 (50 for protective), so someone who stops earlier waits until then.</li>
 <li>Money purchase uses ETF's published age factors. ETF pays the higher of formula or money purchase, then applies the payment-option factor from ET-4107's tables for both ages.</li>
 <li>Additional contributions: the balance grows at the interest rate you enter, plus yearly deposits while in WRS work. They are paid in one of three ways. A life annuity uses ETF's money purchase factor and the pension's option factor, and it's adjusted like the pension. An annuity certain for 24–180 months uses WRS's 5% assumed rate. A lump sum goes into savings at the age you choose. Unvested members get a lump sum. Deposits made after one person has retired come out of the working person's take-home pay.</li>
 <li>Minimum and maximum: under ETF's 2026 minimum of $278/mo, the pension is paid as a lump sum; up to $577/mo, a lump sum is an option. Both are compared in today's dollars, and the page warns rather than switching to a lump sum.</li>
@@ -310,9 +310,9 @@ function person(h,p,CP){
     let ts=0;for(const r of rows)if(r.w&&r.m>0){ts+=r.m/12;pool.push({e:r.sal*r.m/12,s:r.m/12})}
     const svc=pre+post+ts;pool.sort((a,b)=>b.e-a.e);const top=pool.slice(0,3),sv=top.reduce((s,a)=>s+a.s,0),fae=sv?top.reduce((s,a)=>s+a.e,0)/sv/12:0;
     const mult=prot?pre*2.165+(svc-pre)*2.0:pre*1.765+(svc-pre)*1.6,cap=prot?65:70,raw=fae*Math.min(mult,cap)/100,minA=(prot?50:55)*12;
-    let sAbs=birthAbs+p.wrsA*12+(+p.wrsM||0);
+    const auto=p.wrsAuto!==false;let sAbs=auto?termAbs:birthAbs+p.wrsA*12+(+p.wrsM||0);
     if(sAbs<termAbs){sAbs=termAbs;warn.push(`WRS for ${p.name} can't start until after leaving WRS work, so it starts the month after.`)}
-    if(sAbs-birthAbs<minA){sAbs=birthAbs+minA;warn.push(`WRS for ${p.name} can't start before age ${minA/12}.`)}
+    if(sAbs-birthAbs<minA){sAbs=birthAbs+minA;warn.push(auto?`${p.name} stops working before ${minA/12}, the earliest WRS can start, so WRS starts at ${minA/12}.`:`WRS for ${p.name} can't start before age ${minA/12}.`)}
     const ageM=sAbs-birthAbs;let f,nra;
     if(prot){nra=(svc>=25?53:54)*12;f=ageM>=nra?1:1-0.004*(nra-ageM)}
     else{nra=(svc>=30?57:65)*12;if(ageM>=nra)f=1;else{const m1=Math.max(0,684-ageM),m2=Math.max(0,780-Math.max(ageM,684)),per=Math.max(0,0.004-0.004/360*svc*12);f=1-0.004*m1-per*m2}}
@@ -331,7 +331,7 @@ function person(h,p,CP){
       else if(acHow==='certain'){const ir=0.05/12;acCert=acAt*ir/(1-(1+ir)**-acN)}
       else{acLump=acAt;acLumpY=Math.floor(acPayAbs/12)}
     }
-    wr={fae,svc,mult,cap,raw,f,nra,formula,mp,vested,acBal,acHow,acLife,acCert,acN,acLump,acLumpY,acPayAbs,base:vested?Math.max(formula,mp):0,life:(vested?Math.max(formula,mp):0)+acLife,sAbs,sy:Math.floor(sAbs/12),smi:sAbs%12,ageM,top,prot,optF:1,m0:0};
+    wr={auto,fae,svc,mult,cap,raw,f,nra,formula,mp,vested,acBal,acHow,acLife,acCert,acN,acLump,acLumpY,acPayAbs,base:vested?Math.max(formula,mp):0,life:(vested?Math.max(formula,mp):0)+acLife,sAbs,sy:Math.floor(sAbs/12),smi:sAbs%12,ageM,top,prot,optF:1,m0:0};
   }
   return{p,birthAbs,termAbs,rows,ss,wr,warn,deathY:p.by+p.plan,H,byY:Object.fromEntries(rows.map(r=>[r.y,r]))};
 }
@@ -404,14 +404,15 @@ function sustainable(S,o={}){let lo=0,hi=Math.max(400000,S.h.spend*4);for(let k=
 /* ---------- state ---------- */
 /* Suggested defaults: published long-run figures, kept separate from sample data (see README, 'Suggested defaults') */
 const SUG_H={infl:2.4,wage:3.6,adj:1.6,rW:6,rR:5,survSpend:70,hairY:2033,hairP:78},SUG_P={raise:3,plan:95,mpRate:14.4,mpInt:5,acRate:5};
-const PA={name:'You',by:1975,bm:6,plan:95,stop:2037,wrsOn:true,wrsA:65,wrsM:0,ssA:67,ssM:0,sal0:95000,raise:3,savePct:10,cat:'gen',hire:2025,pre:0,post:1,past:'88000',opt:'c100',mpBal:0,mpRate:14.4,mpInt:5,acBal:0,acAmt:0,acRate:5,acPay:'life',acN:120,acLumpA:65,hist:'',sal:{},bday:15};
+const PA={name:'You',by:1975,bm:6,plan:95,stop:2037,wrsOn:true,wrsA:65,wrsM:0,ssA:67,ssM:0,sal0:95000,raise:3,savePct:10,cat:'gen',hire:2025,pre:0,post:1,past:'88000',opt:'c100',mpBal:0,mpRate:14.4,mpInt:5,acBal:0,acAmt:0,acRate:5,acPay:'life',acN:120,acLumpA:65,wrsAuto:true,hist:'',sal:{},bday:15};
 const PB={...PA,name:'Spouse',by:1977,bm:9,plan:95,stop:2039,wrsOn:false,ssA:67,sal0:72000,raise:3,savePct:8,hire:2012,post:0,past:'',opt:'life',sal:{}};
 const HD={startYear:NOW,bal:450000,contrib:6000,rW:6,rR:5,spend:90000,survSpend:70,tax:15,wageTax:28,othAmt:0,othY:NOW,othEnd:0,othInf:true,infl:2.4,wage:3.6,adj:1.6,hair:false,hairY:2033,hairP:78,two:true};
 function sampleHist(by,lo,hiR){const L=[];for(let y=by+22;y<NOW;y++){const r=Math.min(hiR,lo+(y-by-22)*0.05);L.push(y+', '+Math.round(AWI[Math.min(y,2025)]*r*(y>2025?1.04:1)))}return L.join('\n')}
 function fresh(){return{h:{...HD},a:{...PA,sal:{},hist:sampleHist(1975,.5,1.3)},b:{...PB,sal:{},hist:sampleHist(1977,.45,.95)},sample:true,view:'a'}}
 const KEY='wrs-ss-couple.v1';let S;
 try{S=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){S=null}
-S=S&&S.a&&S.b&&S.h?{...S,h:{...HD,...S.h},a:{...PA,...S.a,sal:S.a.sal||{}},b:{...PB,...S.b,sal:S.b.sal||{}}}:fresh();
+const keepOld=p=>('wrsAuto' in p)?p:{...p,wrsAuto:false}; /* plans saved before this option keep their entered WRS start age */
+S=S&&S.a&&S.b&&S.h?{...S,h:{...HD,...S.h},a:{...PA,...keepOld(S.a),sal:S.a.sal||{}},b:{...PB,...keepOld(S.b),sal:S.b.sal||{}}}:fresh();
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 const num=v=>v===''||v===null||!isFinite(+v)?0:+v;
 function clean(){const h={...S.h};for(const k in HD)if(typeof HD[k]==='number')h[k]=num(h[k]);
@@ -437,7 +438,7 @@ function personHTML(id){const P=`data-p="${id}"`;return `
 <label><span>Birth day (1–31)</span><input type="number" ${P} data-k="bday" min="1" max="31"></label>
 <label><span>Last year working</span><input type="number" ${P} data-k="stop"></label></div>
 <h3>Social Security claimed at age</h3><div class="row"><label><span>Years (62–70)</span><input type="number" ${P} data-k="ssA" min="62" max="70"></label><label><span>+ months</span><input type="number" ${P} data-k="ssM" min="0" max="11"></label></div>
-<div class="wrsOnly"><h3>WRS annuity starts at age</h3><div class="row"><label><span>Years</span><input type="number" ${P} data-k="wrsA"></label><label><span>+ months</span><input type="number" ${P} data-k="wrsM" min="0" max="11"></label></div></div>
+<div class="wrsOnly"><h3>WRS pension starts</h3><label class="chk"><input type="checkbox" ${P} data-k="wrsAuto"> Right after the last year working</label><p class="hint" id="wrsAutoTxt-${id}" style="margin-top:0"></p><div class="row wrsManual"><label><span>At age (years)</span><input type="number" ${P} data-k="wrsA"></label><label><span>+ months</span><input type="number" ${P} data-k="wrsM" min="0" max="11"></label></div></div>
 </div></details>
 <details class="sec" open><summary>Salary, year by year</summary><div class="body"><div class="row three">
 <label><span>Salary this year ($)</span><input type="number" ${P} data-k="sal0"></label>
@@ -476,14 +477,14 @@ function personHTML(id){const P=`data-p="${id}"`;return `
 $('#pa').innerHTML=personHTML('a');$('#pb').innerHTML=personHTML('b');
 const tgt=el=>el.dataset.p?S[el.dataset.p]:S.h;
 function syncInputs(){for(const el of document.querySelectorAll('[data-k]')){const o=tgt(el),k=el.dataset.k;if(el.type==='checkbox')el.checked=!!o[k];else el.value=o[k]??''}buildSal('a');buildSal('b');showWrs();setView(S.view||'a');showTwo();sched()}
-function showWrs(){for(const id of['a','b'])for(const el of document.querySelectorAll(`#p${id} .wrsOnly`))el.hidden=!S[id].wrsOn}
+function showWrs(){for(const id of['a','b']){for(const el of document.querySelectorAll(`#p${id} .wrsOnly`))el.hidden=!S[id].wrsOn;for(const el of document.querySelectorAll(`#p${id} .wrsManual`))el.hidden=S[id].wrsAuto!==false}}
 function buildSal(id){const c=clean(),p=c[id],rows=salRows(c.h,p),tb=$('#sal-'+id);
   tb.innerHTML=rows.length?rows.map(r=>`<tr><td>${r.y}</td><td>${r.age}</td><td><input type="number" data-sp="${id}" data-sy="${r.y}" data-f="v" placeholder="${Math.round(r.proj)}" value="${r.typed?num(S[id].sal[r.y].v):''}" aria-label="Salary ${r.y}"></td><td><input class="m" type="number" min="0" max="12" data-sp="${id}" data-sy="${r.y}" data-f="m" value="${r.m}" aria-label="Months worked ${r.y}"></td><td><input type="checkbox" data-sp="${id}" data-sy="${r.y}" data-f="w" ${r.w?'checked':''} aria-label="WRS covered ${r.y}"></td><td><input type="checkbox" data-sp="${id}" data-sy="${r.y}" data-f="s" ${r.s?'checked':''} aria-label="SS covered ${r.y}"></td></tr>`).join(''):'<tr><td colspan="6" class="note">Already stopped working.</td></tr>'}
 document.addEventListener('input',e=>{const el=e.target;
   if(el.dataset.sp){const o=S[el.dataset.sp].sal[el.dataset.sy]=S[el.dataset.sp].sal[el.dataset.sy]||{};o[el.dataset.f]=el.type==='checkbox'?el.checked:el.value;S.sample=false;sched();return}
   if(!el.dataset.k)return;const o=tgt(el),k=el.dataset.k;o[k]=el.type==='checkbox'?el.checked:el.value;S.sample=false;
   if(['by','stop','sal0','raise','startYear'].includes(k)){if(el.dataset.p)buildSal(el.dataset.p);else{buildSal('a');buildSal('b')}}
-  if(k==='wrsOn')showWrs();if(k==='two')showTwo();if(k==='name')tabs();sched()});
+  if(k==='wrsOn'||k==='wrsAuto')showWrs();if(k==='two')showTwo();if(k==='name')tabs();sched()});
 document.addEventListener('change',e=>{const el=e.target;if(el.type==='checkbox'||el.tagName==='SELECT')el.dispatchEvent(new Event('input',{bubbles:true}));
   if(el.dataset.file&&el.files[0]){const id=el.dataset.file;el.files[0].text().then(t=>importText(id,t));el.value=''}});
 document.addEventListener('click',e=>{const id=e.target.dataset&&e.target.dataset.clr;if(id){for(const y in S[id].sal)delete S[id].sal[y].v;buildSal(id);sched()}});
@@ -499,9 +500,9 @@ $('#tab-a').onclick=()=>{setView('a');save()};$('#tab-b').onclick=()=>{setView('
 /* save/share */
 $('#cpy').onclick=()=>{const t=JSON.stringify(S);$('#io').value=t;navigator.clipboard?.writeText(t).then(()=>$('#ioMsg').textContent='Copied. It contains both salaries and earnings records, so share it with care.',()=>$('#ioMsg').textContent='Select the text above and copy it.')};
 function loadScenario(o){if(!o||typeof o!=='object')throw 0;
-  if(o.a&&o.b&&o.h)S={...fresh(),...o,h:{...HD,...o.h},a:{...PA,...o.a,sal:o.a.sal||{}},b:{...PB,...o.b,sal:o.b.sal||{}}};
+  if(o.a&&o.b&&o.h)S={...fresh(),...o,h:{...HD,...o.h},a:{...PA,...keepOld(o.a),sal:o.a.sal||{}},b:{...PB,...keepOld(o.b),sal:o.b.sal||{}}};
   else if('by' in o){const n=fresh();const hk=['bal','contrib','rW','rR','spend','tax','othAmt','othInf','infl','wage','adj','hair','hairY','hairP','startYear'];for(const k of hk)if(k in o)n.h[k]=o[k];
-    const pk=['by','bm','plan','stop','wrsA','wrsM','ssA','ssM','sal0','raise','cat','hire','pre','post','past','mpBal','mpRate','mpInt','hist','sal'];n.a={...n.a,name:'You',savePct:0};for(const k of pk)if(k in o)n.a[k]=o[k];n.a.opt='life';n.sample=false;S=n}
+    const pk=['by','bm','plan','stop','wrsA','wrsM','ssA','ssM','sal0','raise','cat','hire','pre','post','past','mpBal','mpRate','mpInt','hist','sal'];n.a={...n.a,name:'You',savePct:0,wrsAuto:false};for(const k of pk)if(k in o)n.a[k]=o[k];n.a.opt='life';n.sample=false;S=n}
   else throw 0;S.sample=false;syncInputs()}
 $('#ld').onclick=()=>{try{loadScenario(JSON.parse($('#io').value));$('#ioMsg').textContent='Scenario loaded.'}catch(e){$('#ioMsg').textContent='That text isn’t a copied scenario.'}};
 let dlCap=null;try{if(window.claude&&typeof window.claude.use==='function')window.claude.use('downloads').then(d=>{dlCap=d}).catch(()=>{})}catch(e){}
@@ -570,7 +571,7 @@ async function makeReport(){
   for(const X of PP){const p=X.p,w=X.wr;h2(p.name);
     kv([['Born',`${p.by}-${String(p.bm).padStart(2,'0')}-${String(p.bday).padStart(2,'0')}`],['Plan to age',p.plan],['Last year working',p.stop],['Social Security claim age',`${p.ssA} y ${+p.ssM||0} m`],
       ['Salary this year',d0(p.sal0)],['Raise per year',p.raise+'%'],['Saved (% of pay, incl. match)',p.savePct+'%'],['Earns a WRS pension',p.wrsOn?'Yes':'No'],
-      ...(p.wrsOn?[['WRS starts at age',`${p.wrsA} y ${+p.wrsM||0} m`],['Category',p.cat==='pro'?'Protective, with SS':'General / teacher'],['First employed under WRS',p.hire],['Service before 2000 / since',`${p.pre} / ${p.post} yrs`],['Past best WRS earnings',p.past||'-'],['Payment option',OPTN[X.opt||p.opt]],
+      ...(p.wrsOn?[['WRS starts',(w.auto?'Right after the last year working, ':'At chosen age, ')+`${MON[w.smi]} ${w.sy} (age ${mo(w.ageM)})`],['Category',p.cat==='pro'?'Protective, with SS':'General / teacher'],['First employed under WRS',p.hire],['Service before 2000 / since',`${p.pre} / ${p.post} yrs`],['Past best WRS earnings',p.past||'-'],['Payment option',OPTN[X.opt||p.opt]],
         ['Money purchase balance / rate / interest',+p.mpBal?`${d0(p.mpBal)} / ${p.mpRate}% / ${p.mpInt}%`:'-'],['Additional contributions',+p.acBal||+p.acAmt?`${d0(+p.acBal||0)} now + ${d0(+p.acAmt||0)}/yr at ${p.acRate}%, paid as ${p.acPay==='life'?'monthly for life':p.acPay==='certain'?`monthly for ${p.acN} months`:'lump sum at '+p.acLumpA}`:'-']]:[]),
       ['Earnings years on record',`${X.ss.n} (credits ${X.ss.credits})`]]);
     const rows=salRows(C.h,p);if(rows.length){need(40);para(`${p.name}: salary by year (entered = typed over the projection)`,9,[30,30,30]);tbl({head:[['Year','Age','Salary','Entered?','Months','WRS','SS']],body:rows.map(r=>[r.y,r.age,d0(r.sal),r.typed?'entered':'projected',r.m,p.wrsOn?(r.w?'yes':'no'):'-',r.s?'yes':'no'])})}
@@ -629,6 +630,7 @@ function render(){
   tabs();
   const line=X=>{const tm=X.termAbs-1,w=X.wr,s=X.ss;return `<span><strong>${esc(X.p.name)}</strong> · last work ${X.rows.length?`<strong>${MON[(tm%12+12)%12]} ${Math.floor(tm/12)}</strong> (${Math.floor((tm-X.birthAbs)/12)})`:'<strong>done</strong>'}${w?` · WRS <strong>${MON[w.smi]} ${w.sy}</strong> (${mo(w.ageM)})`:''} · SS <strong>${MON[s.cAbs%12]} ${s.cy}</strong> (${mo(s.claimM)})</span>`};
   $('#sampleNote').hidden=!S.sample;
+  for(const[id,X]of[['a',A],['b',B]]){const el=$('#wrsAutoTxt-'+id);if(el)el.textContent=X.wr?(X.wr.auto?`Starts ${MON[X.wr.smi]} ${X.wr.sy}, at age ${mo(X.wr.ageM)}. Untick to choose a later age.`:`Starts ${MON[X.wr.smi]} ${X.wr.sy}, at age ${mo(X.wr.ageM)}.`):''}
   $('#tl').innerHTML=PP.map(line).join('')+(S.sample?'<span><span class="sample">Sample numbers — clear them under Save, load and share</span></span>':'');
   const sus=sustainable(C),firstY=Math.floor(R.first/12),atStop=out.find(r=>r.retM>0)||out[0];
   $('#peek').innerHTML=`<span>Spending you can sustain: <b style="color:${R.dep===null&&sus>=C.h.spend?'var(--acc)':'var(--warn)'}">${k$(sus)}/yr</b> after tax <span class="note">(you entered ${k$(C.h.spend)})</span></span><button type="button" class="ghost" id="peekGo">See results →</button>`;

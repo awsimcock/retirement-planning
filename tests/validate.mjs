@@ -93,7 +93,7 @@ for (const Y in MAX) for (const age in MAX[Y]) {
 const ET4107 = 'ETF ET-4107', ET8901 = 'ETF ET-8901';
 // ET-4107 regular payment sample: FAE $2,500, 5 yrs pre-2000 + 20 yrs after, age 59 -> life-only $971.64
 {
-  const X = E.person(H({ startYear: 2026 }), { ...E.PA, by: 1967, bm: 1, wrsOn: true, cat: 'gen', hire: 1990, pre: 5, post: 20, past: '30000,30000,30000', wrsA: 59, wrsM: 0, stop: 2025, hist: '', sal: {}, mpBal: 0, acBal: 0, acAmt: 0 }, CP);
+  const X = E.person(H({ startYear: 2026 }), { ...E.PA, by: 1967, bm: 1, wrsOn: true, wrsAuto: false, cat: 'gen', hire: 1990, pre: 5, post: 20, past: '30000,30000,30000', wrsA: 59, wrsM: 0, stop: 2025, hist: '', sal: {}, mpBal: 0, acBal: 0, acAmt: 0 }, CP);
   check('ET-4107 sample: FAE', X.wr.fae, 2500, 0.001, ET4107);
   check('ET-4107 sample: age 59 reduction factor (25 yrs)', X.wr.f, 0.952, 0.0005, ET4107);
   check('ET-4107 sample: life-only formula benefit', X.wr.formula, 971.64, 0.01, ET4107);
@@ -103,7 +103,7 @@ const ET4107 = 'ETF ET-4107', ET8901 = 'ETF ET-8901';
 // ET-4107 age reduction chart, General (every printed cell, ages 55-65)
 const CHART = { 5: [.584, .632, .680, .720, .760, .800, .840, .880, .920, .960, 1], 10: [.648, .696, .744, .776, .808, .840, .872, .904, .936, .968, 1], 15: [.712, .760, .808, .832, .856, .880, .904, .928, .952, .976, 1], 20: [.776, .824, .872, .888, .904, .920, .936, .952, .968, .984, 1], 25: [.840, .888, .936, .944, .952, .960, .968, .976, .984, .992, 1], 29: [.891, .939, .987, .989, .990, .992, .994, .995, .997, .998, 1], 30: [.904, .952, 1, 1, 1, 1, 1, 1, 1, 1, 1] };
 for (const svc in CHART) CHART[svc].forEach((v, i) => {
-  const age = 55 + i, X = E.person(H({ startYear: 2026 }), { ...E.PA, by: 2026 - age, bm: 1, wrsOn: true, cat: 'gen', hire: 1990, pre: 0, post: +svc, past: '60000', wrsA: age, wrsM: 0, stop: 2025, hist: '', sal: {} }, CP);
+  const age = 55 + i, X = E.person(H({ startYear: 2026 }), { ...E.PA, by: 2026 - age, bm: 1, wrsOn: true, wrsAuto: false, cat: 'gen', hire: 1990, pre: 0, post: +svc, past: '60000', wrsA: age, wrsM: 0, stop: 2025, hist: '', sal: {} }, CP);
   check(`Age reduction ${age} with ${svc} yrs`, Math.round(X.wr.f * 1000) / 1000, v, 0.0011, ET4107);
 });
 // Money purchase sample: $10,600 at age 34, 5% to 55 -> $29,521 x .00538 = $158.82
@@ -111,23 +111,30 @@ check('Money purchase factor age 55', E.MPF[5], 0.00538, 0, ET4107);
 check('Money purchase sample at 5% ($29,521 x age-55 factor)', +(29521 * E.lin(E.MPF, 55, 50)).toFixed(2), 158.82, 0.005, ET4107);
 // Formula max and protective rules
 {
-  const X = E.person(H({ startYear: 2026 }), { ...E.PA, by: 1961, bm: 1, wrsOn: true, cat: 'gen', hire: 1985, pre: 15, post: 30, past: '60000,60000,60000', wrsA: 65, stop: 2025, hist: '', sal: {} }, CP);
+  const X = E.person(H({ startYear: 2026 }), { ...E.PA, by: 1961, bm: 1, wrsOn: true, wrsAuto: false, cat: 'gen', hire: 1985, pre: 15, post: 30, past: '60000,60000,60000', wrsA: 65, stop: 2025, hist: '', sal: {} }, CP);
   check('General cap: 70% of FAE', X.wr.raw / X.wr.fae, 0.70, 1e-9, ET8901);
-  const P = E.person(H({ startYear: 2026 }), { ...E.PA, by: 1974, bm: 1, wrsOn: true, cat: 'pro', hire: 2000, pre: 0, post: 20, past: '60000,60000,60000', wrsA: 52, stop: 2025, hist: '', sal: {} }, CP);
+  const P = E.person(H({ startYear: 2026 }), { ...E.PA, by: 1974, bm: 1, wrsOn: true, wrsAuto: false, cat: 'pro', hire: 2000, pre: 0, post: 20, past: '60000,60000,60000', wrsA: 52, stop: 2025, hist: '', sal: {} }, CP);
   check('Protective: 0.4%/month before 54 (age 52 -> 0.904)', P.wr.f, 1 - 0.004 * 24, 1e-9, ET8901);
   check('Protective multiplier 2.0% (20 yrs -> 40%)', P.wr.mult, 40, 1e-9, ET8901);
 }
 // Vesting: hired on/after July 1, 2011 needs 5 years; earlier hires vested
 {
-  const v = (hire, post) => E.person(H({ startYear: 2026 }), { ...E.PA, by: 1966, bm: 1, wrsOn: true, hire, pre: 0, post, past: '50000', wrsA: 60, stop: 2025, hist: '', sal: {} }, CP).wr.vested;
+  const v = (hire, post) => E.person(H({ startYear: 2026 }), { ...E.PA, by: 1966, bm: 1, wrsOn: true, wrsAuto: false, hire, pre: 0, post, past: '50000', wrsA: 60, stop: 2025, hist: '', sal: {} }, CP).wr.vested;
   check('Vesting: 2015 hire with 4 yrs not vested', v(2015, 4), false, 0, ET8901);
   check('Vesting: 2015 hire with 5 yrs vested', v(2015, 5), true, 0, ET8901);
   check('Vesting: 2005 hire with 2 yrs vested', v(2005, 2), true, 0, ET8901);
 }
 // Additional contributions: annuity certain uses the 5% assumed rate (monthly payment on $100,000 for 120 months = $1,060.66)
 {
-  const X = E.person(H({ startYear: 2026, infl: 0 }), { ...E.PA, by: 1961, bm: 1, wrsOn: true, hire: 1990, pre: 5, post: 25, past: '60000', wrsA: 65, stop: 2025, hist: '', sal: {}, acBal: 100000, acAmt: 0, acRate: 0, acPay: 'certain', acN: 120 }, CP);
+  const X = E.person(H({ startYear: 2026, infl: 0 }), { ...E.PA, by: 1961, bm: 1, wrsOn: true, wrsAuto: false, hire: 1990, pre: 5, post: 25, past: '60000', wrsA: 65, stop: 2025, hist: '', sal: {}, acBal: 100000, acAmt: 0, acRate: 0, acPay: 'certain', acN: 120 }, CP);
   check('Additional contributions: annuity certain 120 months on $100,000', X.wr.acCert, 1060.66, 0.01, 'ETF 5% assumed rate');
+}
+// WRS start: right after the last month worked (default), but never before the minimum age
+{
+  const st = (by, stop, m, cat = 'gen') => { const X = E.person(H({ startYear: 2026 }), { ...E.PA, by, bm: 3, wrsOn: true, wrsAuto: true, cat, hire: 2000, pre: 0, post: 20, past: '60000', stop, hist: '', sal: { [stop]: { m } } }, CP); return [X.wr.sy, X.wr.smi, X.wr.ageM]; };
+  check('Auto start: last worked June 2030 -> starts July 2030', st(1968, 2030, 6).slice(0, 2).join('-'), '2030-6', 0, ET8901);
+  check('Auto start: full final year -> starts January after', st(1968, 2030, 12).slice(0, 2).join('-'), '2031-0', 0, ET8901);
+  check('Auto start: stops at 53 -> waits to minimum age 55', st(1977, 2030, 12)[2], 55 * 12, 0, ET8901);
 }
 // Option tables are monotonic (sanity on transcription)
 for (const k in E.OF) { let bad = 0; E.OF[k].forEach((row, j) => row.forEach((v, i) => { if (i && v > row[i - 1]) bad++; if (j && v < E.OF[k][j - 1][i]) bad++ })); check(`Option table ${k} monotonic`, bad, 0, 0, ET4107); }
