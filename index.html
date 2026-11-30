@@ -32,6 +32,7 @@ header p{color:var(--mute);margin:0;max-width:70ch}
 @media(max-width:600px){.viewTabs button{font-size:15px}}
 .compact{padding-bottom:12px}.compact .hint{margin:6px 0 0}.btns.tight{margin-top:0;gap:6px}
 details.mini{margin-top:8px}details.mini>summary{cursor:pointer;font-size:13px;color:var(--acc);min-height:32px;display:flex;align-items:center}details.mini[open]>summary{margin-bottom:6px}
+.pdfBtn{display:inline-flex;align-items:center;gap:8px;font-size:16px;font-weight:700;padding:11px 18px;min-height:48px;box-shadow:0 0 0 3px rgba(79,193,198,.25);transition:transform .15s}.pdfBtn:hover{transform:translateY(-1px);box-shadow:0 0 0 4px rgba(79,193,198,.4)}.pdfBtn:disabled{opacity:.6;cursor:wait}@media(prefers-reduced-motion:reduce){.pdfBtn{transition:none}.pdfBtn:hover{transform:none}}
 .resBar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:0 0 14px;padding-bottom:12px;border-bottom:1px solid var(--line)}.resBar .hint{margin:0}
 .peek{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 14px;background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin-bottom:12px;font-size:15px}
 .peek b{font-family:"Red Hat Display",sans-serif;font-size:19px}
@@ -166,7 +167,7 @@ footer{color:var(--mute);font-size:14px}footer ul{padding-left:20px;margin:0 0 8
 
 <section id="res" role="tabpanel" aria-labelledby="vt-res" hidden>
 <div class="panel">
-<div class="resBar"><button type="button" id="pdf" class="ghost">Save PDF report</button><span class="hint" id="pdfMsg">Your inputs, the charts and every results table in one printable file.</span></div>
+<div class="resBar"><button type="button" id="pdf" class="pdfBtn"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M12 11v6"/><path d="m9 14 3 3 3-3"/></svg>Save PDF report</button><span class="hint" id="pdfMsg">Your inputs, the charts and every results table in one printable file.</span></div>
 <div class="tl" id="tl"></div>
 <div class="kpis" id="kpis"></div>
 <h2>Household income after tax, today's dollars</h2>

@@ -2,6 +2,11 @@
 
 What's changed in the WRS Retirement Calculator, newest first. ← [Back to the guide](guide.html)
 
+## 3.5 — November 30, 2026
+
+**Changed**
+- **"Save PDF report" stands out:** it's now a filled button with a download icon and a soft glow at the top of the results tab.
+
 ## 3.4 — November 30, 2026
 
 **Changed**
