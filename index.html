@@ -98,6 +98,15 @@ footer{color:var(--mute);font-size:14px}footer ul{padding-left:20px;margin:0 0 8
 </header>
 <main class="band wrap" style="padding-top:0"><div class="grid">
 <aside id="inp">
+<details class="sec" id="saveSec"><summary>Save, load and share</summary><div class="body">
+<div id="sampleNote"><p class="hint" style="margin-top:0;color:var(--ink)">You’re looking at sample numbers. Clear them to start with blank amounts, or open a scenario file you saved.</p><div class="btns" style="margin:8px 0 14px"><button type="button" id="clr">Clear sample data</button></div></div>
+<p class="hint" style="margin-top:0">Your inputs are kept in this browser only. Anyone else who opens the link sees the sample numbers. </p>
+<div class="btns"><button type="button" id="pdf" class="ghost">Save PDF report</button><button type="button" id="dl" class="ghost">Save scenario file</button><label class="ghostBtn" tabindex="0">Open scenario file<input type="file" id="ul" accept=".json,application/json" hidden></label></div>
+<p class="hint" id="fileMsg">The PDF report has your inputs, the charts and every results table. The scenario file saves everything, including both earnings records, as a .json file you can keep, back up or open on another device. If your viewer can't save files, use Copy below.</p>
+<div class="btns"><button type="button" id="cpy" class="ghost">Copy our scenario</button><button type="button" class="ghost" id="ld">Load pasted scenario</button><button type="button" class="ghost" id="rst">Reset to sample</button></div>
+<textarea id="io" style="margin-top:10px;min-height:90px" placeholder="Paste a copied scenario here, then press Load" aria-label="Scenario text"></textarea>
+<p class="hint" id="ioMsg"></p>
+</div></details>
 <label class="chk" style="background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:0 14px;margin-bottom:12px"><input type="checkbox" data-k="two"> Include a spouse or partner</label>
 <div class="tabs" role="tablist" id="tabs"><button type="button" role="tab" id="tab-a" aria-selected="true"></button><button type="button" role="tab" id="tab-b" aria-selected="false"></button></div>
 <div id="pa"></div><div id="pb" hidden></div>
@@ -135,14 +144,7 @@ footer{color:var(--mute);font-size:14px}footer ul{padding-left:20px;margin:0 0 8
 <p class="hint">The 2026 Trustees Report projects the retirement (OASI) fund runs short in late 2032, paying about 78% after that unless Congress acts. WRS Core adjustments aren't guaranteed.</p>
 </div></details>
 
-<details class="sec"><summary>Save and share</summary><div class="body">
-<p class="hint" style="margin-top:0">Your inputs are kept in this browser only. Anyone else who opens the link sees the sample numbers. A scenario copied from the single-person calculator can be pasted here too; it loads as the first person.</p>
-<div class="btns"><button type="button" id="pdf">Save PDF report</button><button type="button" id="dl" class="ghost">Save scenario file</button><label class="ghostBtn" tabindex="0">Open scenario file<input type="file" id="ul" accept=".json,application/json" hidden></label></div>
-<p class="hint" id="fileMsg">The PDF report has your inputs, the charts and every results table. The scenario file saves everything, including both earnings records, as a .json file you can keep, back up or open on another device. If your viewer can't save files, use Copy below.</p>
-<div class="btns"><button type="button" id="cpy" class="ghost">Copy our scenario</button><button type="button" class="ghost" id="ld">Load pasted scenario</button><button type="button" class="ghost" id="rst">Reset to sample</button></div>
-<textarea id="io" style="margin-top:10px;min-height:90px" placeholder="Paste a copied scenario here, then press Load" aria-label="Scenario text"></textarea>
-<p class="hint" id="ioMsg"></p>
-</div></details>
+
 </aside>
 
 <section id="res" aria-live="polite">
@@ -490,6 +492,9 @@ $('#dl').onclick=async()=>{const msg=$('#fileMsg');try{const c=clean(),nm=[c.a.n
 $('#ul').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(!f)return;f.text().then(t=>{try{loadScenario(JSON.parse(t));$('#fileMsg').textContent=`Opened ${f.name}.`}catch(err){$('#fileMsg').textContent=`${f.name} isn’t a saved scenario file.`}})});
 document.querySelector('.ghostBtn').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();$('#ul').click()}});
 $('#rst').onclick=()=>{S=fresh();syncInputs();$('#ioMsg').textContent='Reset to the sample.'};
+$('#clr').onclick=()=>{const blankP=p=>({...p,sal0:0,raise:3,past:'',pre:0,post:0,mpBal:0,acBal:0,acAmt:0,hist:'',sal:{}});
+  S={...S,h:{...S.h,bal:0,contrib:0,spend:0,othAmt:0},a:blankP(S.a),b:blankP(S.b),sample:false};syncInputs();
+  $('#fileMsg').textContent='Sample amounts cleared. Enter your own salaries, earnings records, savings and spending. Dates and assumptions were kept so you can adjust them.'};
 
 /* ---------- PDF report ---------- */
 const JSPDF='https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js',ATAB='https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.4/dist/jspdf.plugin.autotable.min.js';
@@ -589,7 +594,8 @@ function render(){
   const C=clean(),R=calc(C),{A,B,out,P:PP,two}=R,names=[A.p.name,B.p.name],NN=PP.map(X=>X.p.name),warn=PP.flatMap(X=>X.warn);
   tabs();
   const line=X=>{const tm=X.termAbs-1,w=X.wr,s=X.ss;return `<span><strong>${esc(X.p.name)}</strong> · last work ${X.rows.length?`<strong>${MON[(tm%12+12)%12]} ${Math.floor(tm/12)}</strong> (${Math.floor((tm-X.birthAbs)/12)})`:'<strong>done</strong>'}${w?` · WRS <strong>${MON[w.smi]} ${w.sy}</strong> (${mo(w.ageM)})`:''} · SS <strong>${MON[s.cAbs%12]} ${s.cy}</strong> (${mo(s.claimM)})</span>`};
-  $('#tl').innerHTML=PP.map(line).join('')+(S.sample?'<span><span class="sample">Sample numbers — replace with yours</span></span>':'');
+  $('#sampleNote').hidden=!S.sample;
+  $('#tl').innerHTML=PP.map(line).join('')+(S.sample?'<span><span class="sample">Sample numbers — clear them under Save, load and share</span></span>':'');
   const sus=sustainable(C),firstY=Math.floor(R.first/12),atStop=out.find(r=>r.retM>0)||out[0];
   const inc=X=>{const w=X.wr&&X.wr.m0?X.wr.m0/fy(R,X.wr.sy):0,s=X.ss.b0/fy(R,X.ss.cy),sp=X.ss.sp0?X.ss.sp0/fy(R,Math.floor(X.ss.spAbs/12)):0;return{w,s:s+sp,t:w+s+sp}};
   const ia=inc(A),ib=inc(B);
@@ -645,6 +651,7 @@ function renderSlow(){
   $('#mxClaim').innerHTML=h+'</tbody>';
 }
 syncInputs();
+if(S.sample)$('#saveSec').open=true;
 }
 </script>
 </body></html>

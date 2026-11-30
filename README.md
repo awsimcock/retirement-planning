@@ -28,6 +28,7 @@ Nothing you type or import leaves your browser. There is no server, no tracking 
 
 ## How to use it
 
+1. **Clear the sample numbers.** "Save, load and share" is the first box on the left. Press "Clear sample data" to start with blank amounts, or "Open scenario file" to load one you saved.
 1. **Choose one or two people.** Tick "Include a spouse or partner" to plan as a couple.
 2. **Enter the dates for each person.** Add the birth date and plan-to age, then the last year working, the WRS start age and the Social Security claim age.
 3. **Fill in the salary table.** Grey numbers are projections; type over any year. Set the months worked in the final year.
@@ -107,8 +108,8 @@ It's a planning tool, not advice. Confirm with ETF's benefit estimate and your S
 ## Saving and sharing
 
 - **Saving:** inputs are kept in your browser's local storage on that device.
-- **PDF report:** "Save PDF report" under "Save and share" builds a printable PDF of the current plan. It includes the headline results, both charts, warnings, every input (salary tables and earnings history too), and all the results tables down to the year-by-year detail. It contains your salaries and earnings, so share it with care.
-- **Scenario files:** under "Save and share," "Save scenario file" downloads everything, including both earnings records, as a `.json` file named with your names and the date. "Open scenario file" loads one back. Use files to keep several what-if versions, back up your inputs, or move them to another device. They contain salaries and earnings, so keep them private.
+- **PDF report:** "Save PDF report" under "Save, load and share" builds a printable PDF of the current plan. It includes the headline results, both charts, warnings, every input (salary tables and earnings history too), and all the results tables down to the year-by-year detail. It contains your salaries and earnings, so share it with care.
+- **Scenario files:** under "Save, load and share," "Save scenario file" downloads everything, including both earnings records, as a `.json` file named with your names and the date. "Open scenario file" loads one back. Use files to keep several what-if versions, back up your inputs, or move them to another device. They contain salaries and earnings, so keep them private.
 - **Copy and paste:** "Copy our scenario" and "Load pasted scenario" do the same through text, for viewers that block downloads.
 - **Sharing:** send the link. Everyone who opens it starts with sample numbers and keeps their own data in their own browser.
 
