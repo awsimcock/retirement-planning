@@ -28,6 +28,8 @@ Nothing you type or import leaves your browser. There is no server, no tracking 
 
 ## How to use it
 
+The calculator has two tabs: **1 · Enter your information** (where it opens) and **2 · See your results**. A strip at the top of the information tab shows sustainable spending as you type, and "See your results →" at the bottom switches tabs. A link ending in `#results` opens straight to the results.
+
 1. **Clear the sample numbers.** "Save, load and share" is the first box on the left. Press "Clear sample data" to start with blank amounts, or "Open scenario file" to load one you saved.
 1. **Choose one or two people.** Tick "Include a spouse or partner" to plan as a couple.
 2. **Enter the dates for each person.** Add the birth date and plan-to age, then the last year working, the WRS start age and the Social Security claim age.

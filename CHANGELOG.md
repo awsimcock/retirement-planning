@@ -2,6 +2,16 @@
 
 What's changed in the WRS Retirement Calculator, newest first. ← [Back to the guide](guide.html)
 
+## 3.0 — November 30, 2026
+
+**Changed**
+- **Two tabs:** the page now shows "1 · Enter your information" and "2 · See your results" one at a time instead of side by side. It opens on the information tab. Adding `#results` to the link opens the results.
+
+**Added**
+- **Summary strip** at the top of the information tab, showing sustainable spending as you type, with a "See results" button.
+- **"See your results →" button** at the bottom of the inputs.
+- **PDF from either tab:** the PDF report can be saved from either tab and always includes the charts.
+
 ## 2.9 — November 30, 2026
 
 **Added**
