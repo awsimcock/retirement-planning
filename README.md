@@ -107,7 +107,8 @@ It's a planning tool, not advice. Confirm with ETF's benefit estimate and your S
 ## Saving and sharing
 
 - **Saving:** inputs are kept in your browser's local storage on that device.
-- **Moving to another device:** use "Copy our scenario," then "Load" on the other device. The copied text contains salaries and earnings, so keep it private.
+- **Scenario files:** under "Save and share," "Save scenario file" downloads everything, including both earnings records, as a `.json` file named with your names and the date. "Open scenario file" loads one back. Use files to keep several what-if versions, back up your inputs, or move them to another device. They contain salaries and earnings, so keep them private.
+- **Copy and paste:** "Copy our scenario" and "Load pasted scenario" do the same through text, for viewers that block downloads.
 - **Sharing:** send the link. Everyone who opens it starts with sample numbers and keeps their own data in their own browser.
 
 ## Development

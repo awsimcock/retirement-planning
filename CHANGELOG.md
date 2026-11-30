@@ -2,6 +2,11 @@
 
 What's changed in the WRS Retirement Calculator, newest first. ← [Back to the guide](guide.html)
 
+## 2.5 — November 29, 2026
+
+**Added**
+- **Scenario files:** "Save scenario file" downloads all inputs, including earnings records, as a `.json` file named with your names and the date. "Open scenario file" loads one back. Copy and paste still works for viewers that block downloads.
+
 ## 2.4 — November 29, 2026
 
 **Added**

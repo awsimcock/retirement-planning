@@ -44,6 +44,7 @@ input[type=checkbox]{width:22px;min-height:22px;height:22px;accent-color:var(--a
 .hint{font-size:13px;color:var(--mute);margin:8px 0 0}
 button{font:600 15px "Red Hat Text",sans-serif;color:var(--bg);background:var(--acc);border:0;border-radius:8px;padding:10px 14px;min-height:44px;cursor:pointer}
 button.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.ghostBtn{display:inline-flex;align-items:center;min-height:44px;padding:10px 14px;border:1px solid var(--line);border-radius:8px;color:var(--ink);font:600 15px "Red Hat Text",sans-serif;cursor:pointer}.ghostBtn:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .drop{border:1.5px dashed var(--line);border-radius:10px;padding:14px;text-align:center;color:var(--mute);margin-bottom:10px}
 .drop.on{border-color:var(--acc);color:var(--ink)}
@@ -136,7 +137,9 @@ footer{color:var(--mute);font-size:14px}footer ul{padding-left:20px;margin:0 0 8
 
 <details class="sec"><summary>Save and share</summary><div class="body">
 <p class="hint" style="margin-top:0">Your inputs are kept in this browser only. Anyone else who opens the link sees the sample numbers. A scenario copied from the single-person calculator can be pasted here too; it loads as the first person.</p>
-<div class="btns"><button type="button" id="cpy">Copy our scenario</button><button type="button" class="ghost" id="ld">Load pasted scenario</button><button type="button" class="ghost" id="rst">Reset to sample</button></div>
+<div class="btns"><button type="button" id="dl">Save scenario file</button><label class="ghostBtn" tabindex="0">Open scenario file<input type="file" id="ul" accept=".json,application/json" hidden></label></div>
+<p class="hint" id="fileMsg">Saves everything, including both earnings records, as a .json file you can keep, back up or open on another device. Some embedded viewers block downloads; if Save does nothing, use Copy below.</p>
+<div class="btns"><button type="button" id="cpy" class="ghost">Copy our scenario</button><button type="button" class="ghost" id="ld">Load pasted scenario</button><button type="button" class="ghost" id="rst">Reset to sample</button></div>
 <textarea id="io" style="margin-top:10px;min-height:90px" placeholder="Paste a copied scenario here, then press Load" aria-label="Scenario text"></textarea>
 <p class="hint" id="ioMsg"></p>
 </div></details>
@@ -472,11 +475,18 @@ function setView(v){S.view=v;$('#pa').hidden=v!=='a';$('#pb').hidden=v!=='b';$('
 $('#tab-a').onclick=()=>{setView('a');save()};$('#tab-b').onclick=()=>{setView('b');save()};
 /* save/share */
 $('#cpy').onclick=()=>{const t=JSON.stringify(S);$('#io').value=t;navigator.clipboard?.writeText(t).then(()=>$('#ioMsg').textContent='Copied. It contains both salaries and earnings records, so share it with care.',()=>$('#ioMsg').textContent='Select the text above and copy it.')};
-$('#ld').onclick=()=>{try{const o=JSON.parse($('#io').value);if(!o||typeof o!=='object')throw 0;
+function loadScenario(o){if(!o||typeof o!=='object')throw 0;
   if(o.a&&o.b&&o.h)S={...fresh(),...o,h:{...HD,...o.h},a:{...PA,...o.a,sal:o.a.sal||{}},b:{...PB,...o.b,sal:o.b.sal||{}}};
   else if('by' in o){const n=fresh();const hk=['bal','contrib','rW','rR','spend','tax','othAmt','othInf','infl','wage','adj','hair','hairY','hairP','startYear'];for(const k of hk)if(k in o)n.h[k]=o[k];
     const pk=['by','bm','plan','stop','wrsA','wrsM','ssA','ssM','sal0','raise','cat','hire','pre','post','past','mpBal','mpRate','mpInt','hist','sal'];n.a={...n.a,name:'You',savePct:0};for(const k of pk)if(k in o)n.a[k]=o[k];n.a.opt='life';n.sample=false;S=n}
-  else throw 0;syncInputs();$('#ioMsg').textContent='Scenario loaded.'}catch(e){$('#ioMsg').textContent='That text isn’t a copied scenario.'}};
+  else throw 0;S.sample=false;syncInputs()}
+$('#ld').onclick=()=>{try{loadScenario(JSON.parse($('#io').value));$('#ioMsg').textContent='Scenario loaded.'}catch(e){$('#ioMsg').textContent='That text isn’t a copied scenario.'}};
+$('#dl').onclick=()=>{try{const c=clean(),nm=[c.a.name].concat(S.h.two?[c.b.name]:[]).join('-').replace(/[^A-Za-z0-9-]+/g,'').slice(0,40)||'scenario',d=new Date(),day=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+  const blob=new Blob([JSON.stringify({app:'wrs-retirement-calculator',version:1,saved:d.toISOString(),...S},null,1)],{type:'application/json'}),a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);a.download=`retirement-scenario-${nm}-${day}.json`;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+  $('#fileMsg').textContent=`Saved ${a.download} to your downloads. It contains salaries and earnings records, so keep it private.`}catch(e){$('#fileMsg').textContent='This viewer blocked the download. Use Copy below instead.'}};
+$('#ul').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(!f)return;f.text().then(t=>{try{loadScenario(JSON.parse(t));$('#fileMsg').textContent=`Opened ${f.name}.`}catch(err){$('#fileMsg').textContent=`${f.name} isn’t a saved scenario file.`}})});
+document.querySelector('.ghostBtn').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();$('#ul').click()}});
 $('#rst').onclick=()=>{S=fresh();syncInputs();$('#ioMsg').textContent='Reset to the sample.'};
 
 /* ---------- charts ---------- */
