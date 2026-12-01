@@ -79,7 +79,7 @@ th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:right;white
 th{color:var(--mute);font-weight:500;font-size:13px}
 th:first-child,td:first-child{text-align:left}
 .salT input[type=number]{min-height:38px;padding:6px 8px;font-size:15px;text-align:right}
-.salT td{padding:4px}.salT .m{width:62px}
+.salT td{padding:4px}.salT td.svd{color:var(--mute);font-variant-numeric:tabular-nums;padding-left:10px}.salT .m{width:62px}
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px}
 .kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:14px}.kpis.k3{grid-template-columns:repeat(3,minmax(0,1fr))}
 @media(max-width:1150px){.kpis,.kpis.k3{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -304,6 +304,13 @@ function parseHist(t){
 const ULT=[27.4,26.5,25.5,24.6,23.7,22.9,22.0,21.1,20.2,19.4,18.5,17.7,16.8,16.0,15.2,14.4,13.7,12.9,12.2,11.5,10.8,10.1,9.5,8.9,8.4,7.8,7.3,6.8,6.4,6.0,5.6,5.2,4.9,4.6,4.3,4.1,3.9,3.7,3.5,3.4,3.3,3.1,3.0,2.9,2.8,2.7,2.5,2.3,2.0];
 const ult=age=>ULT[clamp(age-72,0,ULT.length-1)];
 const rmdAge=by=>by<=1950?72:by<=1959?73:75; /* SECURE 2.0 */
+/* IRS elective deferral limits (401(k), 403(b), governmental 457): 2026 and 2027 published (IRS Notice 2026-66); later years indexed with inflation, rounded down to $500 */
+const DEF_LIM={2026:[24500,8000,11250],2027:[25500,8500,11750]};
+function defLimit(y,age,infl){const b=DEF_LIM[y]||(y<2026?DEF_LIM[2026]:DEF_LIM[2027].map(v=>Math.floor(v*(1+infl)**(y-2027)/500)*500));return b[0]+(age>=60&&age<=63?b[2]:age>=50?b[1]:0)}
+/* one person's savings for a salary row: employee deferral (pre-tax share applies) and employer match */
+function saveFor(h,p,r,F){const pay=r.sal*r.m/12,mode=p.saveMode||'pct';let emp;
+  if(mode==='amt')emp=(+p.saveAmt||0)*F*r.m/12;else if(mode==='max')emp=defLimit(r.y,r.y-p.by,h.infl/100)*(p.save2?2:1)*(r.m>0?1:0);else emp=pay*(+p.savePct||0)/100;
+  emp=Math.min(emp,pay*0.9);return{emp,match:pay*(+p.matchPct||0)/100}}
 function salRows(h,p){const o=[];const n=Math.min(p.stop,h.startYear+55);for(let y=h.startYear;y<=n;y++){const s=p.sal[y]||{};const bump=p.bump||0;const proj=p.sal0*(1+p.raise/100)**(y-h.startYear)+bump;const v=s.v!==undefined&&s.v!==''&&isFinite(+s.v);const m=s.m!==undefined&&s.m!==''&&isFinite(+s.m)?clamp(+s.m,0,12):12;o.push({y,age:y-p.by,proj,typed:v,sal:Math.max(0,v?+s.v+bump:proj),w:s.w!==false,s:s.s!==false,m})}return o}
 
 function person(h,p,CP){
@@ -406,9 +413,9 @@ function calc(S,o={}){
     const F=(1+i)**(y-Y0),alA=y<=A.deathY,alB=two&&y<=B.deathY;
     let contrib=0,netPay=0,anyWork=0,maxOv=0;
     for(const X of P){if(y>X.deathY)continue;const r=X.byY[y];if(!r||!r.m)continue;anyWork=Math.max(anyWork,r.m);
-      contrib+=r.sal*r.m/12*X.p.savePct/100;
+      const sf=saveFor(h,X.p,r,F),empY=sf.emp;contrib+=sf.emp+sf.match;
       const ov=Math.max(0,Math.min(y*12+r.m,(y+1)*12)-Math.max(y*12,first));maxOv=Math.max(maxOv,ov);/* paycheck: FICA on full pay (6.2% up to the taxable maximum + 1.45%), income tax on pay minus pre-tax deferrals; saved % is pre-tax in proportion to the pre-tax share */
-      const pay=r.sal/12*ov,sv=pay*X.p.savePct/100,fica=Math.min(r.sal,tmax(y,h.wage/100))/12*ov*0.062+pay*0.0145;let np=Math.max(0,pay-fica-it*(pay-sv*pre)-sv);if(X.p.wrsOn&&r.w&&ov)np-=Math.min(np,(+X.p.acAmt||0)*F*ov/12);netPay+=np}
+      const pay=r.sal/12*ov,sv=r.m?empY*ov/r.m:0,fica=Math.min(r.sal,tmax(y,h.wage/100))/12*ov*0.062+pay*0.0145;let np=Math.max(0,pay-fica-it*(pay-sv*pre)-sv);if(X.p.wrsOn&&r.w&&ov)np-=Math.min(np,(+X.p.acAmt||0)*F*ov/12);netPay+=np}
     /* extra savings: before anyone retires it's outside the spending model; once someone has retired it comes out of the working person's take-home pay, capped at that pay */
     const ex=(+h.contrib||0)*F/12,exRet=Math.min(netPay,ex*Math.min(maxOv,anyWork));contrib+=ex*Math.max(0,anyWork-maxOv)+exRet;netPay-=exRet;
     const wa=wrsPay(A,B,y,two)+acCertPay(A,B,y,two),wb=two?wrsPay(B,A,y,two)+acCertPay(B,A,y,two):0;
@@ -437,7 +444,7 @@ function sustainable(S,o={}){let lo=0,hi=Math.max(400000,S.h.spend*4);for(let k=
 /* ---------- state ---------- */
 /* Suggested defaults: published long-run figures, kept separate from sample data (see README, 'Suggested defaults') */
 const SUG_H={infl:2.4,wage:3.6,adj:1.6,rW:6,rR:5,survSpend:70,hairY:2033,hairP:78},SUG_P={raise:3,plan:95,mpRate:14.4,mpInt:5,acRate:5};
-const PA={name:'You',by:1975,bm:6,plan:95,stop:2037,wrsOn:true,wrsA:65,wrsM:0,ssA:67,ssM:0,sal0:95000,raise:3,savePct:10,cat:'gen',hire:2025,pre:0,post:1,past:'88000',opt:'c100',mpBal:0,mpRate:14.4,mpInt:5,acBal:0,acAmt:0,acRate:5,acPay:'life',acN:120,acLumpA:65,wrsAuto:true,hist:'',sal:{},bday:15};
+const PA={name:'You',by:1975,bm:6,plan:95,stop:2037,wrsOn:true,wrsA:65,wrsM:0,ssA:67,ssM:0,sal0:95000,raise:3,savePct:10,saveMode:'pct',saveAmt:15000,save2:false,matchPct:0,cat:'gen',hire:2025,pre:0,post:1,past:'88000',opt:'c100',mpBal:0,mpRate:14.4,mpInt:5,acBal:0,acAmt:0,acRate:5,acPay:'life',acN:120,acLumpA:65,wrsAuto:true,hist:'',sal:{},bday:15};
 const PB={...PA,name:'Spouse',by:1977,bm:9,plan:95,stop:2039,wrsOn:false,ssA:67,sal0:72000,raise:3,savePct:8,hire:2012,post:0,past:'',opt:'life',sal:{}};
 const HD={startYear:NOW,bal:450000,contrib:6000,rW:6,rR:5,spend:90000,survSpend:70,tax:15,incTax:20,othAmt:0,othY:NOW,othEnd:0,othInf:true,infl:2.4,wage:3.6,adj:1.6,hair:false,hairY:2033,hairP:78,two:true,preTax:100,ownA:50};
 function sampleHist(by,lo,hiR){const L=[];for(let y=by+22;y<NOW;y++){const r=Math.min(hiR,lo+(y-by-22)*0.05);L.push(y+', '+Math.round(AWI[Math.min(y,2025)]*r*(y>2025?1.04:1)))}return L.join('\n')}
@@ -477,9 +484,15 @@ function personHTML(id){const P=`data-p="${id}"`;return `
 <details class="sec" open data-sec="salary-${id}"><summary>Salary, year by year</summary><div class="body"><div class="row three">
 <label><span>Salary this year ($)</span><input type="number" ${P} data-k="sal0"></label>
 <label><span>Raise (%/yr)</span><input type="number" step="0.1" ${P} data-k="raise"><small class="sug">Suggested 3%: WRS actuaries’ wage assumption</small></label>
-<label><span>Saved (% of pay, incl. match)</span><input type="number" step="0.5" ${P} data-k="savePct"></label></div>
+<label><span>How you save</span><select ${P} data-k="saveMode"><option value="pct">Percent of pay</option><option value="amt">Set amount per year</option><option value="max">IRS maximum each year</option></select></label></div>
+<div class="row three">
+<label class="sv-pct"><span>Saved (% of pay)</span><input type="number" step="0.5" ${P} data-k="savePct"></label>
+<label class="sv-amt"><span>Saved per year (today's $)</span><input type="number" step="500" ${P} data-k="saveAmt"><small class="sug">Rises with inflation each year</small></label>
+<label class="sv-max chk" style="align-self:end"><input type="checkbox" ${P} data-k="save2"> Max two plans (457 plus 403(b) or 401(k))</label>
+<label><span>Employer match (% of pay)</span><input type="number" step="0.5" ${P} data-k="matchPct"><small class="sug">Added to savings; not taken from pay</small></label></div>
+<p class="hint sv-max">IRS limit each year for your age: 2027 is $25,500, plus $8,500 at 50+, or $11,750 at ages 60–63 instead. Later years rise with inflation. A governmental 457 has its own limit, so you can max it and a 403(b) or 401(k) too.</p>
 <p class="hint">The table runs from this year through your “Last year working.” Change that year and rows are added or removed right away; salaries you typed are kept. Grey numbers are projected from the raise. Type over any year to set it exactly. Months = months worked that year. Untick WRS or SS for a year that wasn't covered.</p>
-<div class="scroll"><table class="salT"><thead><tr><th>Year</th><th>Age</th><th>Salary ($)</th><th>Months</th><th>WRS</th><th>SS</th></tr></thead><tbody id="sal-${id}"></tbody></table></div>
+<div class="scroll"><table class="salT"><thead><tr><th>Year</th><th>Age</th><th>Salary ($)</th><th>Months</th><th>WRS</th><th>SS</th><th title="Employee savings plus employer match, today's dollars">Saved</th></tr></thead><tbody id="sal-${id}"></tbody></table></div>
 <div class="btns"><button class="ghost" type="button" data-clr="${id}">Clear typed salaries</button></div></div></details>
 <details class="sec" open data-sec="wrs-${id}"><summary>Wisconsin Retirement System</summary><div class="body">
 <label class="chk"><input type="checkbox" ${P} data-k="wrsOn"> Earns a WRS pension</label>
@@ -511,14 +524,15 @@ function personHTML(id){const P=`data-p="${id}"`;return `
 $('#pa').innerHTML=personHTML('a');$('#pb').innerHTML=personHTML('b');
 const tgt=el=>el.dataset.p?S[el.dataset.p]:S.h;
 function syncInputs(){for(const el of document.querySelectorAll('[data-k]')){const o=tgt(el),k=el.dataset.k;if(el.type==='checkbox')el.checked=!!o[k];else el.value=o[k]??''}buildSal('a');buildSal('b');showWrs();setView(S.view||'a');showTwo();sched()}
-function showWrs(){for(const id of['a','b']){for(const el of document.querySelectorAll(`#p${id} .wrsOnly`))el.hidden=!S[id].wrsOn;for(const el of document.querySelectorAll(`#p${id} .wrsManual`))el.hidden=S[id].wrsAuto!==false}}
+function showSave(){for(const id of['a','b']){const m=S[id].saveMode||'pct';for(const[c,on]of[['sv-pct',m==='pct'],['sv-amt',m==='amt'],['sv-max',m==='max']])for(const el of document.querySelectorAll(`#p${id} .${c}`))el.hidden=!on}}
+function showWrs(){showSave();for(const id of['a','b']){for(const el of document.querySelectorAll(`#p${id} .wrsOnly`))el.hidden=!S[id].wrsOn;for(const el of document.querySelectorAll(`#p${id} .wrsManual`))el.hidden=S[id].wrsAuto!==false}}
 function buildSal(id){const c=clean(),p=c[id],rows=salRows(c.h,p),tb=$('#sal-'+id);
-  tb.innerHTML=rows.length?rows.map(r=>`<tr><td>${r.y}</td><td>${r.age}</td><td><input type="number" data-sp="${id}" data-sy="${r.y}" data-f="v" placeholder="${Math.round(r.proj)}" value="${r.typed?num(S[id].sal[r.y].v):''}" aria-label="Salary ${r.y}"></td><td><input class="m" type="number" min="0" max="12" data-sp="${id}" data-sy="${r.y}" data-f="m" value="${r.m}" aria-label="Months worked ${r.y}"></td><td><input type="checkbox" data-sp="${id}" data-sy="${r.y}" data-f="w" ${r.w?'checked':''} aria-label="WRS covered ${r.y}"></td><td><input type="checkbox" data-sp="${id}" data-sy="${r.y}" data-f="s" ${r.s?'checked':''} aria-label="SS covered ${r.y}"></td></tr>`).join(''):'<tr><td colspan="6" class="note">Already stopped working.</td></tr>'}
+  tb.innerHTML=rows.length?rows.map(r=>`<tr><td>${r.y}</td><td>${r.age}</td><td><input type="number" data-sp="${id}" data-sy="${r.y}" data-f="v" placeholder="${Math.round(r.proj)}" value="${r.typed?num(S[id].sal[r.y].v):''}" aria-label="Salary ${r.y}"></td><td><input class="m" type="number" min="0" max="12" data-sp="${id}" data-sy="${r.y}" data-f="m" value="${r.m}" aria-label="Months worked ${r.y}"></td><td><input type="checkbox" data-sp="${id}" data-sy="${r.y}" data-f="w" ${r.w?'checked':''} aria-label="WRS covered ${r.y}"></td><td><input type="checkbox" data-sp="${id}" data-sy="${r.y}" data-f="s" ${r.s?'checked':''} aria-label="SS covered ${r.y}"></td><td class="svd" id="sv-${id}-${r.y}"></td></tr>`).join(''):'<tr><td colspan="7" class="note">Already stopped working.</td></tr>'}
 document.addEventListener('input',e=>{const el=e.target;
   if(el.dataset.sp){const o=S[el.dataset.sp].sal[el.dataset.sy]=S[el.dataset.sp].sal[el.dataset.sy]||{};o[el.dataset.f]=el.type==='checkbox'?el.checked:el.value;S.sample=false;sched();return}
   if(!el.dataset.k)return;const o=tgt(el),k=el.dataset.k;o[k]=el.type==='checkbox'?el.checked:el.value;S.sample=false;
   if(['by','stop','sal0','raise','startYear'].includes(k)){if(el.dataset.p)buildSal(el.dataset.p);else{buildSal('a');buildSal('b')}}
-  if(k==='wrsOn'||k==='wrsAuto')showWrs();if(k==='two')showTwo();if(k==='name')tabs();sched()});
+  if(k==='wrsOn'||k==='wrsAuto'||k==='saveMode')showWrs();if(k==='two')showTwo();if(k==='name')tabs();sched()});
 document.addEventListener('change',e=>{const el=e.target;if(el.type==='checkbox'||el.tagName==='SELECT')el.dispatchEvent(new Event('input',{bubbles:true}));
   if(el.dataset.file&&el.files[0]){const id=el.dataset.file;el.files[0].text().then(t=>importText(id,t));el.value=''}});
 document.addEventListener('click',e=>{const id=e.target.dataset&&e.target.dataset.clr;if(id){for(const y in S[id].sal)delete S[id].sal[y].v;buildSal(id);sched()}});
@@ -615,7 +629,7 @@ async function makeReport(){
   doc.addPage();y=M;h1('Inputs');
   for(const X of PP){const p=X.p,w=X.wr;h2(p.name);
     kv([['Born',`${p.by}-${String(p.bm).padStart(2,'0')}-${String(p.bday).padStart(2,'0')}`],['Plan to age',p.plan],['Last year working',p.stop],['Social Security claim age',`${p.ssA} y ${+p.ssM||0} m`],
-      ['Salary this year',d0(p.sal0)],['Raise per year',p.raise+'%'],['Saved (% of pay, incl. match)',p.savePct+'%'],['Earns a WRS pension',p.wrsOn?'Yes':'No'],
+      ['Salary this year',d0(p.sal0)],['Raise per year',p.raise+'%'],['Saving',(p.saveMode==='amt'?`${d0(p.saveAmt)}/yr, rising with inflation`:p.saveMode==='max'?`IRS maximum each year${p.save2?', two plans':''}`:`${p.savePct}% of pay`)+(+p.matchPct?` + ${p.matchPct}% employer match`:'')],['Earns a WRS pension',p.wrsOn?'Yes':'No'],
       ...(p.wrsOn?[['WRS starts',(w.auto?'Right after the last year working, ':'At chosen age, ')+`${MON[w.smi]} ${w.sy} (age ${mo(w.ageM)})`],['Category',p.cat==='pro'?'Protective, with SS':'General / teacher'],['First employed under WRS',p.hire],['Service before 2000 / since',`${p.pre} / ${p.post} yrs`],['Past best WRS earnings',p.past||'-'],['Payment option',OPTN[X.opt||p.opt]],
         ['Money purchase balance / rate / interest',+p.mpBal?`${d0(p.mpBal)} / ${p.mpRate}% / ${p.mpInt}%`:'-'],['Additional contributions',+p.acBal||+p.acAmt?`${d0(+p.acBal||0)} now + ${d0(+p.acAmt||0)}/yr at ${p.acRate}%, paid as ${p.acPay==='life'?'monthly for life':p.acPay==='certain'?`monthly for ${p.acN} months`:'lump sum at '+p.acLumpA}`:'-']]:[]),
       ['Earnings years on record',`${X.ss.n} (credits ${X.ss.credits})`]]);
@@ -680,6 +694,7 @@ function render(){
   $('#tl').innerHTML=PP.map(line).join('')+(S.sample?'<span><span class="sample">Sample numbers — clear them under Save, load and share</span></span>':'');
   const sus=sustainable(C),firstY=Math.floor(R.first/12),atStop=out.find(r=>r.retM>0)||out[0];
   window.__sus=sus;{const ri=$('#resSpend'),rr=$('#resSpendR'),mx=Math.max(300000,Math.ceil(Math.max(sus,C.h.spend)*1.5/50000)*50000);rr.max=mx;if(document.activeElement!==ri)ri.value=C.h.spend;if(document.activeElement!==rr)rr.value=C.h.spend;$('#useMax').textContent=`Use the most that lasts (${k$(sus)})`}
+  for(const[id,X]of[['a',A],['b',B]])for(const r of X.rows){const el=document.getElementById(`sv-${id}-${r.y}`);if(el){const F=(1+C.h.infl/100)**(r.y-C.h.startYear),sf=saveFor(C.h,X.p,r,F);el.textContent=k$((sf.emp+sf.match)/F)}}
   /* checklist of what's entered */
   {const items=[];const add=(state,label,sec,pid)=>items.push({state,label,sec,pid});
    if(S.sample)add('todo','Sample numbers showing','save');

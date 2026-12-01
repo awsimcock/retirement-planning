@@ -2,6 +2,17 @@
 
 What's changed in the WRS Retirement Calculator, newest first. ← [Back to the guide](guide.html)
 
+## 4.4 — December 1, 2026
+
+**Added**
+- **"How you save" for each person:**
+  - **Percent of pay**, as before.
+  - **Set amount per year** in today's dollars, rising with inflation.
+  - **IRS maximum each year:** $25,500 in 2027, plus the $8,500 age-50 catch-up or the $11,750 catch-up at ages 60–63 (IRS Notice 2026-66). Later years rise with inflation. "Max two plans" covers a governmental 457 plus a 403(b) or 401(k).
+- **Employer match (% of pay)** as its own input, added to savings but not taken from pay.
+- **Saved column** in the salary table showing each year's total in today's dollars.
+- **Tests:** eight new checks on contribution limits and the saving modes, now 196 in all.
+
 ## 4.3 — December 1, 2026
 
 **Changed**

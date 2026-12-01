@@ -12,7 +12,7 @@ if (start < 0 || end < 0) throw new Error('engine markers not found in index.htm
 let code = html.slice(start, end)
   .replace(/try\{S=JSON\.parse\(localStorage\.getItem\(KEY\)\|\|'null'\)\}catch\(e\)\{S=null\}/, 'S=null;')
   .replace(/function save\(\)\{[^}]*\}[^}]*\}\}/, 'function save(){}');
-const E = new Function(code + '\nreturn {ULT,ult,rmdAge,AWI,TM,COLA,OF,G60,G180,MPF,awi,tmax,qc,cola,cpMaker,fraM,sfraM,optFactor,lin,person,link,calc,sustainable,salRows,PA,PB,HD,ssOwn,ssSp,ssSurv};')();
+const E = new Function(code + '\nreturn {defLimit,saveFor,ULT,ult,rmdAge,AWI,TM,COLA,OF,G60,G180,MPF,awi,tmax,qc,cola,cpMaker,fraM,sfraM,optFactor,lin,person,link,calc,sustainable,salRows,PA,PB,HD,ssOwn,ssSp,ssSurv};')();
 
 let pass = 0, fail = 0; const fails = [];
 const near = (a, b, tol) => Math.abs(a - b) <= tol;
@@ -155,6 +155,19 @@ check('Money purchase sample at 5% ($29,521 x age-55 factor)', +(29521 * E.lin(E
   // Couple: A already retired; B works all year on $100,000, saves 10% pre-tax, income tax 20%
   const R = E.calc(base({ spend: 80000, tax: 15, incTax: 20, preTax: 100, bal: 5e5 }, { by: 1964, stop: 2025, ssA: 70, plan: 90 }, { by: 1970, stop: 2030, sal0: 100000, raise: 0, savePct: 10, ssA: 70, plan: 90 }));
   check('Paycheck: $100k - FICA $7,650 - 20% x $90k - $10k saved = $64,350', R.out[0].netPay, 64350, 0.5, 'FICA 7.65% on full pay; income tax on pay minus pre-tax deferral');
+}
+// Contribution limits (IRS Notice 2026-66) and savings modes
+{
+  const IRS27 = 'IRS Notice 2026-66 (IR-2026-136)';
+  check('2027 deferral limit under 50', E.defLimit(2027, 45, .024), 25500, 0, IRS27);
+  check('2027 limit at 50+ (catch-up $8,500)', E.defLimit(2027, 55, .024), 34000, 0, IRS27);
+  check('2027 limit at 60-63 (catch-up $11,750)', E.defLimit(2027, 61, .024), 37250, 0, IRS27);
+  check('2027 limit at 64 (back to $8,500 catch-up)', E.defLimit(2027, 64, .024), 34000, 0, IRS27);
+  check('2026 limit at 61', E.defLimit(2026, 61, .024), 35750, 0, IRS27);
+  const r = { y: 2027, sal: 100000, m: 12 }, h = { infl: 2.4 };
+  check('Max mode, two plans at 55', E.saveFor(h, { by: 1972, saveMode: 'max', save2: true }, r, 1).emp, 68000, 0, IRS27);
+  check('Set amount: $15,000 today, 2 years of 2.4% inflation', E.saveFor(h, { by: 1972, saveMode: 'amt', saveAmt: 15000 }, r, 1.024 ** 2).emp, 15000 * 1.024 ** 2, 0.01, 'inflation-indexed');
+  check('Percent mode with 5% match', (x => x.emp + x.match)(E.saveFor(h, { saveMode: 'pct', savePct: 10, matchPct: 5 }, r, 1)), 15000, 0.01, 'percent of pay');
 }
 // Option tables are monotonic (sanity on transcription)
 for (const k in E.OF) { let bad = 0; E.OF[k].forEach((row, j) => row.forEach((v, i) => { if (i && v > row[i - 1]) bad++; if (j && v < E.OF[k][j - 1][i]) bad++ })); check(`Option table ${k} monotonic`, bad, 0, 0, ET4107); }
