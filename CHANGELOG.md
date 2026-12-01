@@ -2,6 +2,11 @@
 
 What's changed in the WRS Retirement Calculator, newest first. ← [Back to the guide](guide.html)
 
+## 3.8 — November 30, 2026
+
+**Added**
+- **Delayed WRS start warning:** when a start age is set that puts the pension a year or more after the last year working, a warning says so and explains how to tick "Right after the last year working." This mainly helps plans saved before 3.1, which kept a fixed start age, such as 65.
+
 ## 3.7 — November 30, 2026
 
 **Fixed**

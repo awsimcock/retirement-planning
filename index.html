@@ -697,6 +697,7 @@ function render(){
     if(w&&w.vested&&w.base){const td=w.base/fy(R,w.sy);if(td<278)warn.push(`WRS for ${n} is about ${d0(td)}/mo in today's dollars, under ETF's 2026 minimum of $278, so ETF would pay it as a one-time lump sum instead of monthly.`);else if(td<=577)warn.push(`WRS for ${n} is under ETF's 2026 lump-sum maximum ($577/mo in today's dollars), so a one-time lump sum is also an option.`)}
     if(w&&!w.vested&&w.acBal>0)warn.push(`${n} isn't vested, so additional contributions are paid as a lump sum.`);
     if(w&&!w.vested)warn.push(['bad',`Not vested in WRS: ${n} has ${w.svc.toFixed(1)} years. Anyone first hired on or after July 1, 2011 needs 5 years; until then it's only a refund of their own contributions.`]);
+    if(w&&w.vested&&!w.auto&&w.sAbs-X.termAbs>=12){const g=Math.floor((w.sAbs-X.termAbs)/12);warn.push(`WRS for ${n} starts ${MON[w.smi]} ${w.sy}, at age ${mo(w.ageM)}: ${g} year${g>1?'s':''} after the last year working, because a start age is set. To start it right away, tick “Right after the last year working” under Dates.`)}
     if(w&&w.optOut)warn.push(`For ${n}, the ages fall outside ETF's printed option table (member 50–70, spouse 45–65); the nearest factor is used. Check ETF's calculator.`);
     if(!X.ss.qual)warn.push(`Social Security credits for ${n}: ${X.ss.credits} of the 40 needed for a retirement benefit${two?'; spousal and survivor benefits can still apply':''}.`);
     if(X.ss.recY<Infinity&&X.ss.bF>X.ss.b0)warn.push(`Working after claiming: Social Security for ${n} is recomputed upward from ${X.ss.recY}.`);
