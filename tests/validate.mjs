@@ -143,6 +143,19 @@ check('Money purchase sample at 5% ($29,521 x age-55 factor)', +(29521 * E.lin(E
   check('RMD age born 1950', E.rmdAge(1950), 72, 0, IRS); check('RMD age born 1955', E.rmdAge(1955), 73, 0, IRS); check('RMD age born 1960', E.rmdAge(1960), 75, 0, IRS);
   check('RMD on $100,000 at 73', +(100000 / E.ult(73)).toFixed(2), 3773.58, 0.01, IRS);
 }
+// Taxes: only the pre-tax share of withdrawals is taxed; saved % of pay is pre-tax in take-home pay
+{
+  const base = (h, a, b) => ({ h: { ...E.HD, startYear: 2026, infl: 0, rR: 0, rW: 0, adj: 0, two: !!b, hair: false, othAmt: 0, contrib: 0, ...h },
+    a: { ...E.PA, sal: {}, hist: '', wrsOn: false, ...a }, b: { ...E.PB, sal: {}, hist: '', wrsOn: false, ...(b || {}) } });
+  // One retired person, no pension or SS yet (claims at 70), spends $50,000 after tax
+  const solo = pre => E.calc(base({ spend: 50000, tax: 20, preTax: pre, bal: 1e6 }, { by: 1966, stop: 2025, ssA: 70, plan: 90 })).out[0].wd;
+  check('All-Roth savings: withdrawal equals spending (no tax)', solo(0), 50000, 0.01, 'Roth withdrawals are tax-free');
+  check('All pre-tax savings at 20%: withdrawal grossed up to $62,500', solo(100), 62500, 0.01, 'pre-tax withdrawals are taxable');
+  check('Half pre-tax at 20%: effective 10%, withdrawal $55,555.56', solo(50), 50000 / 0.9, 0.01, 'only the pre-tax share is taxed');
+  // Couple: A already retired; B works all year on $100,000, saves 10% pre-tax, income tax 20%
+  const R = E.calc(base({ spend: 80000, tax: 15, incTax: 20, preTax: 100, bal: 5e5 }, { by: 1964, stop: 2025, ssA: 70, plan: 90 }, { by: 1970, stop: 2030, sal0: 100000, raise: 0, savePct: 10, ssA: 70, plan: 90 }));
+  check('Paycheck: $100k - FICA $7,650 - 20% x $90k - $10k saved = $64,350', R.out[0].netPay, 64350, 0.5, 'FICA 7.65% on full pay; income tax on pay minus pre-tax deferral');
+}
 // Option tables are monotonic (sanity on transcription)
 for (const k in E.OF) { let bad = 0; E.OF[k].forEach((row, j) => row.forEach((v, i) => { if (i && v > row[i - 1]) bad++; if (j && v < E.OF[k][j - 1][i]) bad++ })); check(`Option table ${k} monotonic`, bad, 0, 0, ET4107); }
 

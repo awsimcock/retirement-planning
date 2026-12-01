@@ -2,6 +2,16 @@
 
 What's changed in the WRS Retirement Calculator, newest first. ← [Back to the guide](guide.html)
 
+## 4.3 — December 1, 2026
+
+**Changed**
+- **Saved % of pay is pre-tax.** When a paycheck counts toward spending (one of you retired, the other working), it now pays FICA on the full salary: 6.2% up to the Social Security taxable maximum plus 1.45%. Income tax applies only to pay minus pre-tax deferrals, with saved % counted as pre-tax in proportion to the pre-tax share.
+- **Paycheck tax input:** "Tax on a paycheck, incl. FICA" is now "Income tax on pay, federal + state," with FICA added automatically. Saved plans are converted by subtracting 7.65%, for example 28% becomes 20.4%.
+- **Only pre-tax withdrawals are taxed.** Withdrawals are now grossed up only for the pre-tax share of retirement savings, so Roth and taxable money comes out tax-free. RMD tax is now measured against the pre-tax part of what you withdraw.
+
+**Added**
+- **Tests:** four new tax checks: all-Roth, all pre-tax and half pre-tax withdrawals, and a $100k paycheck with 10% pre-tax savings. That's 188 in all.
+
 ## 4.2 — December 1, 2026
 
 **Changed**

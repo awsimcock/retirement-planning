@@ -110,6 +110,7 @@ Pre-tax retirement accounts (457, 403(b), 401(k), traditional IRA) have required
 - **How much:** each year's RMD is the pre-tax balance divided by the [IRS Uniform Lifetime Table](https://www.irs.gov/publications/p590b) factor for that age, for example 26.5 at 73.
 - **On the chart:** tick "Show required minimum distributions" under the income chart to add a yellow line for each year's RMD after tax. Where it rises above the purple retirement-savings bar, the RMD forces a bigger withdrawal than you need.
 - **In the results:** an RMD column in the year-by-year table, and a sentence in the summary saying when they start and how much extra tax they cause in years when they're more than you need. Any distribution beyond what you need is taxed at your flat rate, and the rest goes back into retirement savings.
+- **Taxes on withdrawals:** only the pre-tax share of each withdrawal is taxed. Roth and taxable money comes out tax-free.
 - **Your WRS pension:** the annuity already meets its own distribution rules, so only your other pre-tax accounts are affected.
 - **Not modeled:** the still-working exception for a current employer's plan, the April 1 first-year deadline, the joint table for a spouse more than 10 years younger, and qualified charitable distributions.
 
@@ -136,6 +137,8 @@ Inflation is one fixed rate for every year, with no high-inflation stretches. A 
 ## Rules and assumptions
 
 The calculator applies published WRS rules ([ET-4107](https://etf.wi.gov/publications/et4107), [ET-4117](https://etf.wi.gov/publications/et4117), [ET-8901](https://etf.wi.gov/publications/et8901)) and Social Security rules and figures ([SSA wage index](https://www.ssa.gov/oact/cola/AWI.html), [2027 COLA fact sheet](https://www.ssa.gov/cola/factsheets/2027.html)). The full list of rules applied, and every assumption and simplification, is in the "How it's calculated" section at the bottom of the page.
+
+Paychecks pay FICA (7.65%, with Social Security tax stopping at the taxable maximum) plus your income tax rate on pay minus pre-tax deferrals. Saved % of pay counts as pre-tax in proportion to the pre-tax share.
 
 Main things not modeled:
 - **Social Security:** the earnings test, children's benefits.
