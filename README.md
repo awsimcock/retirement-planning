@@ -43,7 +43,7 @@ The calculator has two tabs: **1 · Enter your information** (where it opens) an
 
 Under the summary strip, a **checklist** shows what's entered and what's still missing for each person (dates, salary, WRS service, Social Security earnings, spending). Tap an item to jump to that section. The results tab opens with a **plain-language summary**: how much you can spend, the years that draw hardest on retirement savings and why, and how much of your spending pensions and Social Security cover once they've all started. The summary also appears on the first page of the PDF report.
 
-Start with "Spending you can sustain": if it's at or above what you entered, the plan works under these assumptions.
+Start with the "Your spending" tile: **Lasts ✓** means your entered spending holds up through the last plan-to age, and it shows how much retirement savings would be left. The summary also gives the most you could spend while still lasting, which spends retirement savings down to zero by then.
 
 ## WRS payout options and additional contributions
 
@@ -99,6 +99,16 @@ Some inputs are hard for anyone to know, so the calculator starts them at sugges
 | Social Security shortfall (if you turn it on) | 2033, 78% | Retirement fund runs short in late 2032, paying 78% after that unless Congress acts | [SSA](https://www.ssa.gov/news/en/press/releases/2026-06-09.html) |
 
 Each suggestion is also shown in small print under its input. Revisit them each year: the Trustees publish new assumptions each spring, and ETF announces the Core adjustment each March.
+
+## Required minimum distributions
+
+Pre-tax retirement accounts (457, 403(b), 401(k), traditional IRA) have required minimum distributions. Set "Pre-tax share of retirement savings" in the household section. For a couple, also set how much of it is in the first person's name.
+
+- **When they start:** age 73 if born 1951–1959, and 75 if born in 1960 or later (SECURE 2.0).
+- **How much:** each year's RMD is the pre-tax balance divided by the [IRS Uniform Lifetime Table](https://www.irs.gov/publications/p590b) factor for that age, for example 26.5 at 73.
+- **In the results:** an RMD column in the year-by-year table, and a sentence in the summary saying when they start and how much extra tax they cause in years when they're more than you need. Any distribution beyond what you need is taxed at your flat rate, and the rest goes back into retirement savings.
+- **Your WRS pension:** the annuity already meets its own distribution rules, so only your other pre-tax accounts are affected.
+- **Not modeled:** the still-working exception for a current employer's plan, the April 1 first-year deadline, the joint table for a spouse more than 10 years younger, and qualified charitable distributions.
 
 ## How inflation is handled
 

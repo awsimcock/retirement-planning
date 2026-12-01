@@ -2,6 +2,16 @@
 
 What's changed in the WRS Retirement Calculator, newest first. ← [Back to the guide](guide.html)
 
+## 3.9 — November 30, 2026
+
+**Changed**
+- **Spending tile and strip:** the results tile and the strip on the information tab now show whether your entered spending lasts and what's left, instead of the maximum sustainable spending. Showing the maximum next to a large ending balance was confusing. The maximum now appears in the summary, described as the amount that uses up retirement savings by the end.
+- **Pension + SS tiles** show the yearly total as well as the monthly amount.
+
+**Added**
+- **Required minimum distributions:** they use the IRS Uniform Lifetime Table and start at 73 (born 1951–1959) or 75 (born 1960+). New inputs set the pre-tax share of retirement savings and, for couples, how much is in the first person's name. RMDs beyond what you need are taxed and the rest is reinvested. They appear in a new RMD column, the summary and the PDF.
+- **Tests:** 13 new checks for RMDs, now 184 in all.
+
 ## 3.8 — November 30, 2026
 
 **Added**

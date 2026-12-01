@@ -12,7 +12,7 @@ if (start < 0 || end < 0) throw new Error('engine markers not found in index.htm
 let code = html.slice(start, end)
   .replace(/try\{S=JSON\.parse\(localStorage\.getItem\(KEY\)\|\|'null'\)\}catch\(e\)\{S=null\}/, 'S=null;')
   .replace(/function save\(\)\{[^}]*\}[^}]*\}\}/, 'function save(){}');
-const E = new Function(code + '\nreturn {AWI,TM,COLA,OF,G60,G180,MPF,awi,tmax,qc,cola,cpMaker,fraM,sfraM,optFactor,lin,person,link,calc,sustainable,salRows,PA,PB,HD,ssOwn,ssSp,ssSurv};')();
+const E = new Function(code + '\nreturn {ULT,ult,rmdAge,AWI,TM,COLA,OF,G60,G180,MPF,awi,tmax,qc,cola,cpMaker,fraM,sfraM,optFactor,lin,person,link,calc,sustainable,salRows,PA,PB,HD,ssOwn,ssSp,ssSurv};')();
 
 let pass = 0, fail = 0; const fails = [];
 const near = (a, b, tol) => Math.abs(a - b) <= tol;
@@ -135,6 +135,13 @@ check('Money purchase sample at 5% ($29,521 x age-55 factor)', +(29521 * E.lin(E
   check('Auto start: last worked June 2030 -> starts July 2030', st(1968, 2030, 6).slice(0, 2).join('-'), '2030-6', 0, ET8901);
   check('Auto start: full final year -> starts January after', st(1968, 2030, 12).slice(0, 2).join('-'), '2031-0', 0, ET8901);
   check('Auto start: stops at 53 -> waits to minimum age 55', st(1977, 2030, 12)[2], 55 * 12, 0, ET8901);
+}
+// Required minimum distributions: IRS Uniform Lifetime Table and SECURE 2.0 start ages
+{
+  const IRS = 'IRS Uniform Lifetime Table; SECURE 2.0';
+  for (const [age, d] of [[72, 27.4], [73, 26.5], [75, 24.6], [80, 20.2], [85, 16.0], [90, 12.2], [95, 8.9], [100, 6.4], [105, 4.6]]) check(`ULT divisor age ${age}`, E.ult(age), d, 0, IRS);
+  check('RMD age born 1950', E.rmdAge(1950), 72, 0, IRS); check('RMD age born 1955', E.rmdAge(1955), 73, 0, IRS); check('RMD age born 1960', E.rmdAge(1960), 75, 0, IRS);
+  check('RMD on $100,000 at 73', +(100000 / E.ult(73)).toFixed(2), 3773.58, 0.01, IRS);
 }
 // Option tables are monotonic (sanity on transcription)
 for (const k in E.OF) { let bad = 0; E.OF[k].forEach((row, j) => row.forEach((v, i) => { if (i && v > row[i - 1]) bad++; if (j && v < E.OF[k][j - 1][i]) bad++ })); check(`Option table ${k} monotonic`, bad, 0, 0, ET4107); }

@@ -142,6 +142,8 @@ footer{color:var(--mute);font-size:14px}footer ul{padding-left:20px;margin:0 0 8
 <label><span>Retirement spending, after tax (today's $/yr)</span><input type="number" data-k="spend"></label>
 <label class="twoOnly"><span>After one of you dies (% of that)</span><input type="number" data-k="survSpend"><small class="sug">Suggested 70%: a common planning rule of thumb</small></label>
 <label><span>Tax on pensions, SS, withdrawals (%)</span><input type="number" step="0.5" data-k="tax"></label>
+<label><span>Pre-tax share of retirement savings (%)</span><input type="number" data-k="preTax"><small class="sug">457, 403(b), 401(k), traditional IRA. Roth and taxable accounts have no required minimum distributions.</small></label>
+<label class="twoOnly"><span>Share of pre-tax savings in the first person’s name (%)</span><input type="number" data-k="ownA"></label>
 <label><span>Tax on a paycheck, incl. FICA (%)</span><input type="number" step="0.5" data-k="wageTax"></label>
 </div>
 <p class="hint">Spending starts when the first person stops working. With two people, a paycheck from whoever is still working counts toward it, after tax, after that person's saved %, and after the extra yearly retirement savings (capped at their take-home pay).</p>
@@ -234,6 +236,7 @@ footer{color:var(--mute);font-size:14px}footer ul{padding-left:20px;margin:0 0 8
 <li>Annual timing: annuity adjustments and COLAs apply once a year. Delayed credits are counted at once rather than the following January.</li>
 <li>Social Security not modeled: the earnings test for claiming early while working (flagged when it applies), children's and divorced-spouse benefits, and the family maximum. A survivor is assumed to switch to the survivor benefit when they claim, or the year after the death if later; the strategy of taking one benefit first and switching to the other later isn't modeled.</li>
 <li>Taxes: one flat tax rate for pensions, Social Security and withdrawals, and one for paychecks including FICA. There are no brackets, no Social Security taxability formula, no Wisconsin exemptions, no required minimum distributions and no Roth versus pre-tax split. Medicare premiums aren't included.</li>
+<li>Required minimum distributions: the pre-tax share of retirement savings follows the IRS Uniform Lifetime Table. They start at 73 for people born 1951–1959 and at 75 for people born in 1960 or later, under SECURE 2.0. Each person's share is used while both of you are alive, and the survivor takes over the whole account. A distribution beyond what you need is taxed, and the rest is reinvested. Not modeled: the still-working exception for a current employer's plan, the April 1 first-year deadline, the joint table for a spouse more than 10 years younger, and qualified charitable distributions.</li>
 <li>Retirement savings: saved % of pay and extra yearly retirement savings add together. Once one person has retired, both come out of the working person's take-home pay, and the extra amount is capped at that pay.</li>
 <li>Household: each person lives through December 31 of their plan-to year. Spending is constant in today's dollars and drops to the percentage you set after the first death. Cash flows are annual and land mid-year.</li>
 </ul>
@@ -287,6 +290,10 @@ function parseHist(t){
   for(const line of t.split(/\r?\n/)){const m=line.match(/^\s*((?:19|20)\d\d)\D+?\$?\s*([\d,]+(?:\.\d+)?)/);if(m)earn[+m[1]]=+m[2].replace(/,/g,'')}
   return{earn,dob};
 }
+/* IRS Uniform Lifetime Table (2022+), ages 72-120 */
+const ULT=[27.4,26.5,25.5,24.6,23.7,22.9,22.0,21.1,20.2,19.4,18.5,17.7,16.8,16.0,15.2,14.4,13.7,12.9,12.2,11.5,10.8,10.1,9.5,8.9,8.4,7.8,7.3,6.8,6.4,6.0,5.6,5.2,4.9,4.6,4.3,4.1,3.9,3.7,3.5,3.4,3.3,3.1,3.0,2.9,2.8,2.7,2.5,2.3,2.0];
+const ult=age=>ULT[clamp(age-72,0,ULT.length-1)];
+const rmdAge=by=>by<=1950?72:by<=1959?73:75; /* SECURE 2.0 */
 function salRows(h,p){const o=[];const n=Math.min(p.stop,h.startYear+55);for(let y=h.startYear;y<=n;y++){const s=p.sal[y]||{};const bump=p.bump||0;const proj=p.sal0*(1+p.raise/100)**(y-h.startYear)+bump;const v=s.v!==undefined&&s.v!==''&&isFinite(+s.v);const m=s.m!==undefined&&s.m!==''&&isFinite(+s.m)?clamp(+s.m,0,12):12;o.push({y,age:y-p.by,proj,typed:v,sal:Math.max(0,v?+s.v+bump:proj),w:s.w!==false,s:s.s!==false,m})}return o}
 
 function person(h,p,CP){
@@ -404,9 +411,13 @@ function calc(S,o={}){
     const retM=clamp((y+1)*12-Math.max(first,y*12),0,12),need=spend*F*(!two||(alA&&alB)?1:h.survSpend/100)*retM/12;
     const netInc=(wa+wb+sa+sb+oth)*(1-t)+netPay,gap=need-netInc;
     let wd=gap>0?gap/(1-t):0;const surplus=gap<0?-gap:0,rate=(anyWork?h.rW:h.rR)/100;
-    bal=bal*(1+rate)+(contrib+lump+surplus-wd)*(1+rate/2);let short=0;
+    /* required minimum distributions from the pre-tax share, owner by owner; a survivor takes over the whole account */
+    let rmd=0;const pre=clamp((h.preTax??100)/100,0,1),shA=two?clamp((h.ownA??50)/100,0,1):1;
+    if(pre>0&&bal>0)for(const[X,al,sh]of[[A,alA,two?(alB?shA:1):1],[B,alB,alA?1-shA:1]]){if(!al||(X===B&&!two))continue;const age=y-X.p.by;if(age>=rmdAge(X.p.by))rmd+=bal*pre*sh/ult(age)}
+    const rmdExtra=Math.max(0,rmd-wd),rmdTax=rmdExtra*t; /* forced withdrawal beyond need: taxed, the rest reinvested */
+    bal=bal*(1+rate)+(contrib+lump+surplus-wd-rmdTax)*(1+rate/2);let short=0;
     if(bal<0){short=-bal/(1+rate/2);wd=Math.max(0,wd-short);bal=0;if(dep===null&&short>1)dep=y}
-    out.push({y,aA:y-A.p.by,aB:y-B.p.by,F,retM,alA,alB,salA:A.byY[y]&&alA?A.byY[y].sal*A.byY[y].m/12:0,salB:B.byY[y]&&alB?B.byY[y].sal*B.byY[y].m/12:0,contrib,lump,netPay,wa,wb,sa,sb,oth,need,wd,short,bal});
+    out.push({y,aA:y-A.p.by,aB:y-B.p.by,F,retM,alA,alB,salA:A.byY[y]&&alA?A.byY[y].sal*A.byY[y].m/12:0,salB:B.byY[y]&&alB?B.byY[y].sal*B.byY[y].m/12:0,contrib,lump,netPay,wa,wb,sa,sb,oth,need,wd,short,bal,rmd,rmdExtra,rmdTax});
   }
   return{A,B,P,two,out,dep,first,spend,h,t,CP};
 }
@@ -417,7 +428,7 @@ function sustainable(S,o={}){let lo=0,hi=Math.max(400000,S.h.spend*4);for(let k=
 const SUG_H={infl:2.4,wage:3.6,adj:1.6,rW:6,rR:5,survSpend:70,hairY:2033,hairP:78},SUG_P={raise:3,plan:95,mpRate:14.4,mpInt:5,acRate:5};
 const PA={name:'You',by:1975,bm:6,plan:95,stop:2037,wrsOn:true,wrsA:65,wrsM:0,ssA:67,ssM:0,sal0:95000,raise:3,savePct:10,cat:'gen',hire:2025,pre:0,post:1,past:'88000',opt:'c100',mpBal:0,mpRate:14.4,mpInt:5,acBal:0,acAmt:0,acRate:5,acPay:'life',acN:120,acLumpA:65,wrsAuto:true,hist:'',sal:{},bday:15};
 const PB={...PA,name:'Spouse',by:1977,bm:9,plan:95,stop:2039,wrsOn:false,ssA:67,sal0:72000,raise:3,savePct:8,hire:2012,post:0,past:'',opt:'life',sal:{}};
-const HD={startYear:NOW,bal:450000,contrib:6000,rW:6,rR:5,spend:90000,survSpend:70,tax:15,wageTax:28,othAmt:0,othY:NOW,othEnd:0,othInf:true,infl:2.4,wage:3.6,adj:1.6,hair:false,hairY:2033,hairP:78,two:true};
+const HD={startYear:NOW,bal:450000,contrib:6000,rW:6,rR:5,spend:90000,survSpend:70,tax:15,wageTax:28,othAmt:0,othY:NOW,othEnd:0,othInf:true,infl:2.4,wage:3.6,adj:1.6,hair:false,hairY:2033,hairP:78,two:true,preTax:100,ownA:50};
 function sampleHist(by,lo,hiR){const L=[];for(let y=by+22;y<NOW;y++){const r=Math.min(hiR,lo+(y-by-22)*0.05);L.push(y+', '+Math.round(AWI[Math.min(y,2025)]*r*(y>2025?1.04:1)))}return L.join('\n')}
 function fresh(){return{h:{...HD},a:{...PA,sal:{},hist:sampleHist(1975,.5,1.3)},b:{...PB,sal:{},hist:sampleHist(1977,.45,.95)},sample:true,view:'a'}}
 const KEY='wrs-ss-couple.v1';let S;
@@ -593,7 +604,7 @@ async function makeReport(){
     const E=Object.keys(X.H.earn).sort().map(y=>[y,d0(X.H.earn[y])]);if(E.length){need(40);para(`${p.name}: Social Security earnings history used`,9,[30,30,30]);const body=[];for(let i=0;i<E.length;i+=3)body.push([...(E[i]||['','']),...(E[i+1]||['','']),...(E[i+2]||['',''])]);tbl({head:[['Year','Earnings','Year','Earnings','Year','Earnings']],body})}}
   const h=C.h;h2('Household and assumptions');
   kv([['Retirement savings now',d0(h.bal)],['Extra saved per year while either works',d0(h.contrib)],['Return while working / in retirement',`${h.rW}% / ${h.rR}%`],['Retirement spending, after tax',d0(h.spend)+'/yr'],...(two?[['Spending after one of you dies',h.survSpend+'%']]:[]),
-    ['Tax on retirement income / paycheck',`${h.tax}% / ${h.wageTax}%`],['Other income',+h.othAmt?`${d0(h.othAmt)}/yr from ${h.othY}${+h.othEnd?' to '+h.othEnd:''}${h.othInf?', rises with inflation':''}`:'-'],
+    ['Tax on retirement income / paycheck',`${h.tax}% / ${h.wageTax}%`],['Pre-tax share of retirement savings',`${h.preTax??100}%`+(two?` (${h.ownA??50}% in ${C.a.name}'s name)`:'')],['Other income',+h.othAmt?`${d0(h.othAmt)}/yr from ${h.othY}${+h.othEnd?' to '+h.othEnd:''}${h.othInf?', rises with inflation':''}`:'-'],
     ['Inflation / wage growth / WRS adjustment',`${h.infl}% / ${h.wage}% / ${h.adj}%`],['Social Security shortfall modeled',h.hair?`${h.hairP}% paid from ${h.hairY}`:'No'],['First year of salary tables',h.startYear]]);
   /* results tables */
   doc.addPage();y=M;h1('Detailed results');
@@ -665,7 +676,7 @@ function render(){
   /* plain-language summary */
   {const ret=out.filter(r=>r.retM>0),t=R.t,parts=[],poss=n=>n==='You'?'your':esc(n)+'’s',lastY=out[out.length-1].y;
    const spendTxt=`${k$(sus)} a year`;
-   if(R.dep===null)parts.push(`You can spend about <b>${spendTxt}</b> after tax, in today's dollars, through ${lastY}${sus>=C.h.spend?`, more than the ${k$(C.h.spend)} you entered`:`, which is less than the ${k$(C.h.spend)} you entered`}.`);
+   if(R.dep===null)parts.push(`Spending <b>${k$(C.h.spend)} a year</b> after tax (today's dollars) lasts through ${lastY}, leaving about ${k$(endBal(R))} in retirement savings. At most, you could spend about ${spendTxt} and still last through ${lastY}, using up retirement savings by then.`);
    else parts.push(`At ${k$(C.h.spend)} a year, retirement savings run out in <b>${R.dep}</b>. To last through ${lastY}, spending would need to be about <b>${spendTxt}</b>.`);
    if(ret.length){let mi=0;ret.forEach((r,j)=>{if(r.wd/r.F>ret[mi].wd/ret[mi].F)mi=j});const peak=ret[mi].wd/ret[mi].F;
      if(peak>1000){let a=mi,b=mi;while(a>0&&ret[a-1].wd/ret[a-1].F>=peak*.6)a--;while(b<ret.length-1&&ret[b+1].wd/ret[b+1].F>=peak*.6)b++;
@@ -684,13 +695,15 @@ function render(){
          else if(over)tail=`they cover about <b>${ps}%</b>; ${list(R3.map(x=>x[1]))} cover${R3.length>1?'':'s'} the rest, with the extra going back into retirement savings`;
          else tail=`they cover about <b>${ps}%</b>${R3.length?'; the rest comes from '+list(R3.map(x=>`${x[1]} (${x[0]}%)`)):''}`;
          parts.push(`In ${fy.y}, the first full year with every pension and Social Security check, ${tail}.`)}}}
+   {const rr=out.filter(r=>r.rmd>0);if(rr.length){const f0=rr[0],forced=rr.filter(r=>r.rmdExtra>1),tax=forced.reduce((s,r)=>s+r.rmdTax/r.F,0)/Math.max(1,forced.length);
+     parts.push(`Required minimum distributions start in ${f0.y} at about ${k$(f0.rmd/f0.F)} a year${forced.length?`; in ${forced.length} year${forced.length>1?'s':''} they're more than you need, adding about ${k$(tax)} a year in tax`:', less than you already withdraw'}.`)}}
    $('#summary').innerHTML=parts.join(' ');}
-  $('#peek').innerHTML=`<span>Spending you can sustain: <b style="color:${R.dep===null&&sus>=C.h.spend?'var(--acc)':'var(--warn)'}">${k$(sus)}/yr</b> after tax <span class="note">(you entered ${k$(C.h.spend)})</span></span><button type="button" class="ghost" id="peekGo">See results →</button>`;
+  $('#peek').innerHTML=`<span>Your spending, <b>${k$(C.h.spend)}/yr</b> after tax: ${R.dep===null?`<b style="color:var(--acc)">lasts</b> through ${out[out.length-1].y}, ${k$(endBal(R))} left`:`<b style="color:var(--warn)">runs out in ${R.dep}</b>`} <span class="note">(today's $)</span></span><button type="button" class="ghost" id="peekGo">See results →</button>`;
   const inc=X=>{const w=X.wr&&X.wr.m0?X.wr.m0/fy(R,X.wr.sy):0,s=X.ss.b0/fy(R,X.ss.cy),sp=X.ss.sp0?X.ss.sp0/fy(R,Math.floor(X.ss.spAbs/12)):0;return{w,s:s+sp,t:w+s+sp}};
   const ia=inc(A),ib=inc(B);
-  $('#kpis').className='kpis'+(two?'':' k3');$('#kpis').innerHTML=[[A,ia,'var(--wa)'],[B,ib,'var(--wb)']].slice(0,PP.length).map(([X,v,c])=>`<div class="kpi" style="--c:${c}"><b>${esc(X.p.name)}: pension + SS</b><div class="kv">${d0(v.t)}<span class="u">/mo</span></div><small>${X.wr?`WRS ${d0(v.w)} · `:''}SS ${d0(v.s)}, today's $</small></div>`).join('')+
-   `<div class="kpi" style="--c:var(--wd)"><b>Retirement savings at first stop</b><div class="kv">${k$(atStop.bal/atStop.F)}</div><small>${R.dep===null?k$(endBal(R))+' left at the end':'runs out in '+R.dep}</small></div>`+
-   `<div class="kpi" style="--c:${R.dep===null?'var(--acc)':'var(--bad)'}"><b>Spending you can sustain</b><div class="kv">${k$(sus)}<span class="u">/yr</span></div><small>after tax · you entered ${k$(C.h.spend)}</small></div>`;
+  $('#kpis').className='kpis'+(two?'':' k3');$('#kpis').innerHTML=[[A,ia,'var(--wa)'],[B,ib,'var(--wb)']].slice(0,PP.length).map(([X,v,c])=>`<div class="kpi" style="--c:${c}"><b>${esc(X.p.name)}: pension + SS</b><div class="kv">${d0(v.t)}<span class="u">/mo</span></div><small>${k$(v.t*12)}/yr · ${X.wr?`WRS ${d0(v.w)} · `:''}SS ${d0(v.s)} /mo, today's $</small></div>`).join('')+
+   `<div class="kpi" style="--c:var(--wd)"><b>Retirement savings when the first of you stops</b><div class="kv">${k$(atStop.bal/atStop.F)}</div><small>in ${atStop.y}, today's $</small></div>`+
+   `<div class="kpi" style="--c:${R.dep===null?'var(--acc)':'var(--bad)'}"><b>Your spending: ${k$(C.h.spend)}/yr after tax</b><div class="kv">${R.dep===null?'Lasts ✓':'Runs out'}</div><small>${R.dep===null?`through ${out[out.length-1].y} · ${k$(endBal(R))} left, today's $`:`in ${R.dep} · max that lasts: ${k$(sus)}/yr`}</small></div>`;
   $('#leg').innerHTML=[['wa',`${names[0]} WRS`],['wb',`${names[1]} WRS`],['sa',`${names[0]} SS`],['sb',`${names[1]} SS`],['pay','Paycheck'],['wd','From retirement savings'],['oth','Other']].filter(x=>two||!['wb','sb'].includes(x[0])).map(([c,t])=>`<span><i style="background:var(--${c})"></i>${esc(t)}</span>`).join('')+'<span><i class="ln"></i>Spending, after tax</span>';
   c1({rows:out.filter(r=>r.retM>0),t:R.t,names:names.map(esc),two});c2({rows:out,t:R.t,names,two});
   for(const X of PP){const w=X.wr,n=X.p.name;
@@ -708,7 +721,7 @@ function render(){
   const W=X=>X.wr,wv=(X,f)=>X.wr?f(X.wr):'—';
   $('#wrsT').innerHTML=T(NN,[['Final avg. monthly earnings',...PP.map(X=>wv(X,w=>d0(w.fae)))],['Service',...PP.map(X=>wv(X,w=>w.svc.toFixed(2)+' yrs'))],['Multiplier',...PP.map(X=>wv(X,w=>w.mult.toFixed(2)+'%'+(w.mult>w.cap?' → '+w.cap+'%':'')))],['Unreduced',...PP.map(X=>wv(X,w=>d0(w.raw)))],['Age reduction',...PP.map(X=>wv(X,w=>w.f.toFixed(3)))],['Money purchase',...PP.map(X=>wv(X,w=>w.mp?d0(w.mp):'—'))],['Life annuity',...PP.map(X=>wv(X,w=>d0(w.life)))],['Option',...PP.map(X=>wv(X,w=>esc(OPTN[X.p.opt])))],['Option factor',...PP.map(X=>wv(X,w=>w.optF.toFixed(3)))],['Monthly, nominal',...PP.map(X=>wv(X,w=>w.vested?d0(w.m0):'not vested'))],['Additional contributions',...PP.map(X=>wv(X,w=>w.acBal>0?d0(w.acBal)+' → '+(w.acHow==='life'?d0(w.acLife)+'/mo life':w.acHow==='certain'?d0(w.acCert)+'/mo × '+w.acN:'lump '+w.acLumpY):'—'))],['Monthly, today',...PP.map(X=>wv(X,w=>d0(w.m0/fy(R,w.sy))))]]);
   $('#ssT').innerHTML=T(NN,[['Years on record',...PP.map(X=>X.ss.n)],['SS credits',...PP.map(X=>Math.min(X.ss.credits,99)+(X.ss.qual?'':' (need 40)'))],['AIME',...PP.map(X=>d0(X.ss.aime))],['Bend points',...PP.map(X=>`${d0(X.ss.b1)} / ${d0(X.ss.b2)}`)],['PIA at 62',...PP.map(X=>d0(X.ss.pia62))],['Full retirement age',...PP.map(X=>mo(X.ss.fra))],['Claim factor',...PP.map(X=>(X.ss.fac*100).toFixed(1)+'%')],['Own benefit, nominal',...PP.map(X=>d0(X.ss.b0))],['Spousal top-up',...PP.map(X=>X.ss.sp0?d0(X.ss.sp0):'—')],['Total, today',...PP.map(X=>d0(inc(X).s))]]);
-  $('#yrT').innerHTML=`<thead><tr><th>Year</th><th>Ages</th><th>${esc(names[0])} pay</th>${two?`<th>${esc(names[1])} pay</th>`:''}<th>Saved</th><th>WRS lump</th><th>Paycheck</th><th>WRS</th><th>SS</th><th>Other</th><th>Withdrawn</th><th>Balance</th></tr></thead><tbody>${out.map(r=>`<tr><td>${r.y}</td><td>${r.alA?r.aA:'–'}${two?' / '+(r.alB?r.aB:'–'):''}</td><td>${d0(r.salA/r.F)}</td>${two?`<td>${d0(r.salB/r.F)}</td>`:''}<td>${d0(r.contrib/r.F)}</td><td>${d0(r.lump/r.F)}</td><td>${d0(r.netPay/r.F)}</td><td>${d0((r.wa+r.wb)/r.F)}</td><td>${d0((r.sa+r.sb)/r.F)}</td><td>${d0(r.oth/r.F)}</td><td>${d0(r.wd/r.F)}${r.short>1?' ⚠':''}</td><td>${d0(r.bal/r.F)}</td></tr>`).join('')}</tbody>`;
+  $('#yrT').innerHTML=`<thead><tr><th>Year</th><th>Ages</th><th>${esc(names[0])} pay</th>${two?`<th>${esc(names[1])} pay</th>`:''}<th>Saved</th><th>WRS lump</th><th>Paycheck</th><th>WRS</th><th>SS</th><th>Other</th><th>Withdrawn</th><th>RMD</th><th>Balance</th></tr></thead><tbody>${out.map(r=>`<tr><td>${r.y}</td><td>${r.alA?r.aA:'–'}${two?' / '+(r.alB?r.aB:'–'):''}</td><td>${d0(r.salA/r.F)}</td>${two?`<td>${d0(r.salB/r.F)}</td>`:''}<td>${d0(r.contrib/r.F)}</td><td>${d0(r.lump/r.F)}</td><td>${d0(r.netPay/r.F)}</td><td>${d0((r.wa+r.wb)/r.F)}</td><td>${d0((r.sa+r.sb)/r.F)}</td><td>${d0(r.oth/r.F)}</td><td>${d0(r.wd/r.F)}${r.short>1?' ⚠':''}</td><td>${r.rmd?d0(r.rmd/r.F):'–'}</td><td>${d0(r.bal/r.F)}</td></tr>`).join('')}</tbody>`;
   for(const id of['a','b']){const X=id==='a'?A:B,n=Object.keys(X.H.earn).length,used=Object.keys(X.H.earn).filter(y=>+y<C.h.startYear).length;$('#hm-'+id).textContent=n?`${n} years read${used<n?`; ${n-used} from ${C.h.startYear} on are replaced by the salary table`:''}.`:'No earnings history yet.'}
 }
 function renderSlow(){
