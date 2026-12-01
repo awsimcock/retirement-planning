@@ -673,8 +673,17 @@ function render(){
        const src=[['sa',`${poss(A.p.name)} Social Security starts`],['wa',`${poss(A.p.name)} WRS pension starts`]].concat(two?[['sb',`${poss(B.p.name)} Social Security starts`],['wb',`${poss(B.p.name)} WRS pension starts`]]:[]);
        let best=null;for(const[k,txt]of src){const f0=out.find(r=>r[k]>0);if(f0&&f0.y>ret[a].y&&f0.y<=ret[b].y+1&&(!best||f0.y>best.y))best={y:f0.y,txt}}if(best)why=`, until ${best.txt}`;
        parts.push(`The heaviest draw on retirement savings is <b>${ret[a].y===ret[b].y?ret[a].y:ret[a].y+'–'+ret[b].y}</b>${why}, averaging ${k$(avg)} a year before tax.`)}
-     const allOn=ret.find(r=>(!A.wr||!A.wr.m0||r.wa>0)&&r.sa>0&&(!two||((!B.wr||!B.wr.m0||r.wb>0)&&r.sb>0)))||null;
-     if(allOn){const cov=Math.min(100,Math.round((allOn.wa+allOn.wb+allOn.sa+allOn.sb+allOn.oth)*(1-t)/allOn.need*100));parts.push(`Once every pension and Social Security check has started (${allOn.y}), they cover about <b>${cov}%</b> of spending${cov<100?'; retirement savings cover the rest':''}.`)}}
+     /* coverage once every check has started: use the first FULL calendar year after the last start, and name what actually covers the rest */
+     const srcK=[['wa',A.wr&&A.wr.m0],['sa',true]].concat(two?[['wb',B.wr&&B.wr.m0],['sb',true]]:[]).filter(x=>x[1]).map(x=>x[0]);
+     const firstY=k=>{const r=out.find(r=>r[k]>0);return r?r.y:null},st=srcK.map(firstY);
+     if(st.every(y=>y!==null)){const lastStart=Math.max(...st),fy=ret.find(r=>r.y>lastStart&&r.need>0);
+       if(fy){const pct=v=>Math.round(v/fy.need*100),ps=pct((fy.wa+fy.wb+fy.sa+fy.sb)*(1-t));
+         const R3=[[pct(fy.wd*(1-t)),'retirement savings'],[pct(fy.netPay),'a paycheck'],[pct(fy.oth*(1-t)),'other income']].filter(x=>x[0]>=1),over=fy.wd<1&&ps+R3.reduce((a,x)=>a+x[0],0)>100;
+         const list=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' and '+a[a.length-1];
+         let tail;if(ps>=100)tail=`they cover all of it, and the extra goes back into retirement savings`;
+         else if(over)tail=`they cover about <b>${ps}%</b>; ${list(R3.map(x=>x[1]))} cover${R3.length>1?'':'s'} the rest, with the extra going back into retirement savings`;
+         else tail=`they cover about <b>${ps}%</b>${R3.length?'; the rest comes from '+list(R3.map(x=>`${x[1]} (${x[0]}%)`)):''}`;
+         parts.push(`In ${fy.y}, the first full year with every pension and Social Security check, ${tail}.`)}}}
    $('#summary').innerHTML=parts.join(' ');}
   $('#peek').innerHTML=`<span>Spending you can sustain: <b style="color:${R.dep===null&&sus>=C.h.spend?'var(--acc)':'var(--warn)'}">${k$(sus)}/yr</b> after tax <span class="note">(you entered ${k$(C.h.spend)})</span></span><button type="button" class="ghost" id="peekGo">See results →</button>`;
   const inc=X=>{const w=X.wr&&X.wr.m0?X.wr.m0/fy(R,X.wr.sy):0,s=X.ss.b0/fy(R,X.ss.cy),sp=X.ss.sp0?X.ss.sp0/fy(R,Math.floor(X.ss.spAbs/12)):0;return{w,s:s+sp,t:w+s+sp}};

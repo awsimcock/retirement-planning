@@ -2,6 +2,11 @@
 
 What's changed in the WRS Retirement Calculator, newest first. ← [Back to the guide](guide.html)
 
+## 3.7 — November 30, 2026
+
+**Fixed**
+- **Summary coverage sentence:** it could say that retirement savings covered the gap when nothing was being withdrawn. It was measuring a year when the last check had only started partway through, and it ignored a paycheck from a spouse still working. It now uses the first full year after every pension and Social Security check has started. It names what actually covers the rest (retirement savings, a paycheck or other income, with percentages), and it says when the extra goes back into retirement savings.
+
 ## 3.6 — November 30, 2026
 
 **Added**
