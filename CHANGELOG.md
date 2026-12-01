@@ -2,6 +2,11 @@
 
 What's changed in the WRS Retirement Calculator, newest first. ← [Back to the guide](guide.html)
 
+## 4.0 — November 30, 2026
+
+**Added**
+- **"Try a different spending level"** at the top of the results tab: a box and slider for yearly after-tax spending in today's dollars. Every result updates as you change it, and it stays in step with the spending input on the information tab. "Use the most that lasts" sets spending to the highest level that lasts through the last plan-to age.
+
 ## 3.9 — November 30, 2026
 
 **Changed**

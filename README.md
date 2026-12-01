@@ -43,6 +43,8 @@ The calculator has two tabs: **1 · Enter your information** (where it opens) an
 
 Under the summary strip, a **checklist** shows what's entered and what's still missing for each person (dates, salary, WRS service, Social Security earnings, spending). Tap an item to jump to that section. The results tab opens with a **plain-language summary**: how much you can spend, the years that draw hardest on retirement savings and why, and how much of your spending pensions and Social Security cover once they've all started. The summary also appears on the first page of the PDF report.
 
+At the top of the results tab, **"Try a different spending level"** lets you type an amount or drag a slider (after tax, in today's dollars) and watch everything update. "Use the most that lasts" jumps to the highest spending that lasts through the last plan-to age. It changes the same spending value as the household section on the information tab.
+
 Start with the "Your spending" tile: **Lasts ✓** means your entered spending holds up through the last plan-to age, and it shows how much retirement savings would be left. The summary also gives the most you could spend while still lasting, which spends retirement savings down to zero by then.
 
 ## WRS payout options and additional contributions

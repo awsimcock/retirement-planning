@@ -39,6 +39,9 @@ details.mini{margin-top:8px}details.mini>summary{cursor:pointer;font-size:13px;c
 .check button .ic{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;font-size:11px;font-weight:800;flex:none}
 .check button.ok .ic{background:var(--acc);color:var(--bg)}.check button.todo{border-color:var(--warn)}.check button.todo .ic{border:1.5px solid var(--warn);color:var(--warn)}
 .check button.na{color:var(--mute)}.check button.na .ic{border:1.5px solid var(--line);color:var(--mute)}
+.spendCtl{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:0 0 14px}.spendCtl label{display:block;color:var(--ink);font-weight:600;font-size:15px;margin-bottom:8px}
+.spendRow{display:grid;grid-template-columns:160px minmax(0,1fr) auto;gap:12px;align-items:center}.spendRow input[type=range]{min-height:44px;padding:0;border:0;background:transparent;accent-color:var(--acc)}
+@media(max-width:600px){.spendRow{grid-template-columns:1fr}}
 .summary{font-size:18px;line-height:1.5;margin:0 0 14px;max-width:80ch}.summary b{color:#fff}
 .peek{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 14px;background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin-bottom:12px;font-size:15px}
 .peek b{font-family:"Red Hat Display",sans-serif;font-size:19px}
@@ -177,6 +180,8 @@ footer{color:var(--mute);font-size:14px}footer ul{padding-left:20px;margin:0 0 8
 <section id="res" role="tabpanel" aria-labelledby="vt-res" hidden>
 <div class="panel">
 <div class="resBar"><button type="button" id="pdf" class="pdfBtn"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M12 11v6"/><path d="m9 14 3 3 3-3"/></svg>Save PDF report</button><span class="hint" id="pdfMsg">Your inputs, the charts and every results table in one printable file.</span></div>
+<div class="spendCtl"><label for="resSpend">Try a different spending level <span class="note">(after tax, today's $ per year)</span></label>
+<div class="spendRow"><input type="number" id="resSpend" step="1000" min="0" inputmode="numeric"><input type="range" id="resSpendR" min="0" max="300000" step="1000" aria-label="Spending, after tax, per year"><button type="button" class="ghost" id="useMax">Use the most that lasts</button></div></div>
 <p class="summary" id="summary"></p>
 <div class="tl" id="tl"></div>
 <div class="kpis" id="kpis"></div>
@@ -554,6 +559,12 @@ document.querySelector('.viewTabs').addEventListener('keydown',e=>{if(e.key==='A
 window.addEventListener('hashchange',()=>setMain(location.hash==='#results'?'res':'in'));
 setMain(location.hash==='#results'?'res':'in');
 
+/* ---------- spending control on the results tab ---------- */
+function setSpend(v){v=Math.max(0,Math.round(+v||0));S.h.spend=v;S.sample=false;for(const el of document.querySelectorAll('input[data-k=spend]'))el.value=v;sched()}
+$('#resSpend').addEventListener('input',e=>setSpend(e.target.value));
+$('#resSpendR').addEventListener('input',e=>{$('#resSpend').value=e.target.value;setSpend(e.target.value)});
+$('#useMax').addEventListener('click',()=>{const v=Math.floor((window.__sus||0)/1000)*1000;$('#resSpend').value=v;$('#resSpendR').value=v;setSpend(v)});
+
 /* ---------- PDF report ---------- */
 const JSPDF='https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js',ATAB='https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.4/dist/jspdf.plugin.autotable.min.js';
 const loadJs=src=>new Promise((ok,no)=>{const e=document.createElement('script');e.src=src;e.onload=ok;e.onerror=no;document.head.append(e)});
@@ -659,6 +670,7 @@ function render(){
   for(const[id,X]of[['a',A],['b',B]]){const el=$('#wrsAutoTxt-'+id);if(el)el.textContent=X.wr?(X.wr.auto?`Starts ${MON[X.wr.smi]} ${X.wr.sy}, at age ${mo(X.wr.ageM)}. Untick to choose a later age.`:`Starts ${MON[X.wr.smi]} ${X.wr.sy}, at age ${mo(X.wr.ageM)}.`):''}
   $('#tl').innerHTML=PP.map(line).join('')+(S.sample?'<span><span class="sample">Sample numbers — clear them under Save, load and share</span></span>':'');
   const sus=sustainable(C),firstY=Math.floor(R.first/12),atStop=out.find(r=>r.retM>0)||out[0];
+  window.__sus=sus;{const ri=$('#resSpend'),rr=$('#resSpendR'),mx=Math.max(300000,Math.ceil(Math.max(sus,C.h.spend)*1.5/50000)*50000);rr.max=mx;if(document.activeElement!==ri)ri.value=C.h.spend;if(document.activeElement!==rr)rr.value=C.h.spend;$('#useMax').textContent=`Use the most that lasts (${k$(sus)})`}
   /* checklist of what's entered */
   {const items=[];const add=(state,label,sec,pid)=>items.push({state,label,sec,pid});
    if(S.sample)add('todo','Sample numbers showing','save');
