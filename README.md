@@ -41,6 +41,8 @@ The calculator has two tabs: **1 · Enter your information** (where it opens) an
 6. **Set household retirement savings and spending.** Enter returns, after-tax spending, the share of spending kept after the first death, tax rates and any other income.
 7. **Check the economic assumptions.** These are inflation, wage growth and the WRS annual adjustment. You can also model a Social Security trust fund shortfall.
 
+Under the summary strip, a **checklist** shows what's entered and what's still missing for each person (dates, salary, WRS service, Social Security earnings, spending). Tap an item to jump to that section. The results tab opens with a **plain-language summary**: how much you can spend, the years that draw hardest on retirement savings and why, and how much of your spending pensions and Social Security cover once they've all started. The summary also appears on the first page of the PDF report.
+
 Start with "Spending you can sustain": if it's at or above what you entered, the plan works under these assumptions.
 
 ## WRS payout options and additional contributions

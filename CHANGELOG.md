@@ -2,6 +2,12 @@
 
 What's changed in the WRS Retirement Calculator, newest first. ← [Back to the guide](guide.html)
 
+## 3.6 — November 30, 2026
+
+**Added**
+- **Checklist** at the top of the information tab: a chip for each person's dates, salary, WRS service, Social Security earnings, and household spending. A ✓ means it's entered and ! means it's still needed. Tap a chip to jump to that section.
+- **Plain-language summary** at the top of the results tab and on page 1 of the PDF. It says what you can spend, which years draw hardest on retirement savings and what ends that stretch, and how much of spending pensions and Social Security cover once they've all started.
+
 ## 3.5 — November 30, 2026
 
 **Changed**

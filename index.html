@@ -34,6 +34,12 @@ header p{color:var(--mute);margin:0;max-width:70ch}
 details.mini{margin-top:8px}details.mini>summary{cursor:pointer;font-size:13px;color:var(--acc);min-height:32px;display:flex;align-items:center}details.mini[open]>summary{margin-bottom:6px}
 .pdfBtn{display:inline-flex;align-items:center;gap:8px;font-size:16px;font-weight:700;padding:11px 18px;min-height:48px;box-shadow:0 0 0 3px rgba(79,193,198,.25);transition:transform .15s}.pdfBtn:hover{transform:translateY(-1px);box-shadow:0 0 0 4px rgba(79,193,198,.4)}.pdfBtn:disabled{opacity:.6;cursor:wait}@media(prefers-reduced-motion:reduce){.pdfBtn{transition:none}.pdfBtn:hover{transform:none}}
 .resBar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:0 0 14px;padding-bottom:12px;border-bottom:1px solid var(--line)}.resBar .hint{margin:0}
+.check{display:flex;flex-wrap:wrap;gap:6px;margin:-4px 0 12px}
+.check button{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:6px 11px;border-radius:999px;font:600 13px "Red Hat Text",sans-serif;background:transparent;color:var(--ink);border:1px solid var(--line)}
+.check button .ic{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;font-size:11px;font-weight:800;flex:none}
+.check button.ok .ic{background:var(--acc);color:var(--bg)}.check button.todo{border-color:var(--warn)}.check button.todo .ic{border:1.5px solid var(--warn);color:var(--warn)}
+.check button.na{color:var(--mute)}.check button.na .ic{border:1.5px solid var(--line);color:var(--mute)}
+.summary{font-size:18px;line-height:1.5;margin:0 0 14px;max-width:80ch}.summary b{color:#fff}
 .peek{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 14px;background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin-bottom:12px;font-size:15px}
 .peek b{font-family:"Red Hat Display",sans-serif;font-size:19px}
 .peek button{min-height:40px;padding:8px 12px}
@@ -115,6 +121,7 @@ footer{color:var(--mute);font-size:14px}footer ul{padding-left:20px;margin:0 0 8
 <div class="grid">
 <aside id="inp" role="tabpanel" aria-labelledby="vt-in">
 <div class="peek" id="peek"></div>
+<div class="check" id="check" aria-label="What you still need to enter"></div>
 <details class="sec" id="saveSec" open><summary>Save, load and share</summary><div class="body compact">
 <p class="hint" id="sampleNote" style="margin:0 0 8px;color:var(--ink)">You’re looking at sample numbers. Clear them to start with your own, or open a scenario file you saved.</p>
 <div class="btns tight"><button type="button" id="clr">Clear sample data</button><button type="button" class="ghost" id="rst">Reset to sample</button><button type="button" id="dl" class="ghost">Save scenario file</button><label class="ghostBtn" tabindex="0">Open scenario file<input type="file" id="ul" accept=".json,application/json" hidden></label></div>
@@ -126,7 +133,7 @@ footer{color:var(--mute);font-size:14px}footer ul{padding-left:20px;margin:0 0 8
 <div class="tabs" role="tablist" id="tabs"><button type="button" role="tab" id="tab-a" aria-selected="true"></button><button type="button" role="tab" id="tab-b" aria-selected="false"></button></div>
 <div id="pa"></div><div id="pb" hidden></div>
 
-<details class="sec" open><summary>Household retirement savings and spending</summary><div class="body">
+<details class="sec" open data-sec="hh"><summary>Household retirement savings and spending</summary><div class="body">
 <div class="row">
 <label><span>Retirement savings now, all accounts ($)</span><input type="number" data-k="bal"></label>
 <label><span>Extra saved per year while either works (today's $)</span><input type="number" data-k="contrib"></label>
@@ -168,6 +175,7 @@ footer{color:var(--mute);font-size:14px}footer ul{padding-left:20px;margin:0 0 8
 <section id="res" role="tabpanel" aria-labelledby="vt-res" hidden>
 <div class="panel">
 <div class="resBar"><button type="button" id="pdf" class="pdfBtn"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M12 11v6"/><path d="m9 14 3 3 3-3"/></svg>Save PDF report</button><span class="hint" id="pdfMsg">Your inputs, the charts and every results table in one printable file.</span></div>
+<p class="summary" id="summary"></p>
 <div class="tl" id="tl"></div>
 <div class="kpis" id="kpis"></div>
 <h2>Household income after tax, today's dollars</h2>
@@ -433,7 +441,7 @@ function nice(v){const e=10**Math.floor(Math.log10(v)),f=v/e;return(f<=1?1:f<=2?
 
 /* ---------- person inputs ---------- */
 function personHTML(id){const P=`data-p="${id}"`;return `
-<details class="sec" open><summary>Dates</summary><div class="body"><div class="row">
+<details class="sec" open data-sec="dates-${id}"><summary>Dates</summary><div class="body"><div class="row">
 <label><span>Name</span><input type="text" ${P} data-k="name" maxlength="24"></label>
 <label><span>Plan to age</span><input type="number" ${P} data-k="plan"><small class="sug">Suggested 95: past average life expectancy</small></label>
 <label><span>Birth year</span><input type="number" ${P} data-k="by"></label>
@@ -443,14 +451,14 @@ function personHTML(id){const P=`data-p="${id}"`;return `
 <h3>Social Security claimed at age</h3><div class="row"><label><span>Years (62–70)</span><input type="number" ${P} data-k="ssA" min="62" max="70"></label><label><span>+ months</span><input type="number" ${P} data-k="ssM" min="0" max="11"></label></div>
 <div class="wrsOnly"><h3>WRS pension starts</h3><label class="chk"><input type="checkbox" ${P} data-k="wrsAuto"> Right after the last year working</label><p class="hint" id="wrsAutoTxt-${id}" style="margin-top:0"></p><div class="row wrsManual"><label><span>At age (years)</span><input type="number" ${P} data-k="wrsA"></label><label><span>+ months</span><input type="number" ${P} data-k="wrsM" min="0" max="11"></label></div></div>
 </div></details>
-<details class="sec" open><summary>Salary, year by year</summary><div class="body"><div class="row three">
+<details class="sec" open data-sec="salary-${id}"><summary>Salary, year by year</summary><div class="body"><div class="row three">
 <label><span>Salary this year ($)</span><input type="number" ${P} data-k="sal0"></label>
 <label><span>Raise (%/yr)</span><input type="number" step="0.1" ${P} data-k="raise"><small class="sug">Suggested 3%: WRS actuaries’ wage assumption</small></label>
 <label><span>Saved (% of pay, incl. match)</span><input type="number" step="0.5" ${P} data-k="savePct"></label></div>
 <p class="hint">The table runs from this year through your “Last year working.” Change that year and rows are added or removed right away; salaries you typed are kept. Grey numbers are projected from the raise. Type over any year to set it exactly. Months = months worked that year. Untick WRS or SS for a year that wasn't covered.</p>
 <div class="scroll"><table class="salT"><thead><tr><th>Year</th><th>Age</th><th>Salary ($)</th><th>Months</th><th>WRS</th><th>SS</th></tr></thead><tbody id="sal-${id}"></tbody></table></div>
 <div class="btns"><button class="ghost" type="button" data-clr="${id}">Clear typed salaries</button></div></div></details>
-<details class="sec" open><summary>Wisconsin Retirement System</summary><div class="body">
+<details class="sec" open data-sec="wrs-${id}"><summary>Wisconsin Retirement System</summary><div class="body">
 <label class="chk"><input type="checkbox" ${P} data-k="wrsOn"> Earns a WRS pension</label>
 <div class="wrsOnly"><div class="row">
 <label><span>Category</span><select ${P} data-k="cat"><option value="gen">General / teacher</option><option value="pro">Protective, with SS</option></select></label>
@@ -472,7 +480,7 @@ function personHTML(id){const P=`data-p="${id}"`;return `
 <label><span>Age for the lump sum</span><input type="number" ${P} data-k="acLumpA"></label></div>
 <p class="hint">Optional after-tax money you add to your WRS account while working, by payroll deduction or direct payment. It earns the same effective rate as your required contributions, within IRS 415(c) limits. It's separate from the formula and money purchase benefits. At retirement it can be paid monthly for life (in the same option as the pension), monthly for 24–180 months, or as a lump sum you can roll over. It's counted on top of your other retirement savings; if it replaces some of them, lower your saved % or extra retirement savings.</p></details></div>
 </div></details>
-<details class="sec" open><summary>Social Security earnings</summary><div class="body">
+<details class="sec" open data-sec="ss-${id}"><summary>Social Security earnings</summary><div class="body">
 <div class="drop" data-drop="${id}">Drop the ssa.gov XML here, or <label style="display:inline;color:var(--acc);cursor:pointer;text-decoration:underline">choose a file<input type="file" data-file="${id}" accept=".xml,.csv,.txt,text/xml,text/plain" hidden></label></div>
 <p class="hint" style="margin-top:0">At ssa.gov/myaccount open the Statement and choose “Download Statement data as an XML file.” Or paste the earnings table, one “year, amount” per line.</p>
 <textarea ${P} data-k="hist" spellcheck="false" aria-label="Earnings history"></textarea><p class="hint" id="hm-${id}"></p>
@@ -528,7 +536,9 @@ function setMain(v,scroll){const r=v==='res';$('#inp').hidden=r;$('#res').hidden
   try{if(r)history.replaceState(null,'','#results');else if(location.hash)history.replaceState(null,'',location.pathname+location.search)}catch(e){}
   if(scroll)window.scrollTo({top:$('.viewTabs').offsetTop-8,behavior:'instant'})}
 $('#vt-in').onclick=()=>setMain('in',true);$('#vt-res').onclick=()=>setMain('res',true);$('#goRes').onclick=()=>setMain('res',true);
-document.addEventListener('click',e=>{if(e.target.closest('#peekGo'))setMain('res',true)});
+document.addEventListener('click',e=>{if(e.target.closest('#peekGo'))setMain('res',true);
+  const c=e.target.closest('#check button');if(c&&window.__checkItems){const it=window.__checkItems[+c.dataset.k2];if(!it)return;if(it.pid)setView(it.pid);
+    const el=it.sec==='save'?$('#saveSec'):document.querySelector(`[data-sec="${it.sec}"]`);if(el){el.open=true;el.scrollIntoView({behavior:'smooth',block:'start'})}}});
 document.querySelector('.viewTabs').addEventListener('keydown',e=>{if(e.key==='ArrowRight'||e.key==='ArrowLeft'){const r=$('#vt-in').getAttribute('aria-selected')==='true';setMain(r?'res':'in');(r?$('#vt-res'):$('#vt-in')).focus()}});
 window.addEventListener('hashchange',()=>setMain(location.hash==='#results'?'res':'in'));
 setMain(location.hash==='#results'?'res':'in');
@@ -561,6 +571,7 @@ async function makeReport(){
   /* page 1: summary */
   h1('Retirement plan: '+names.join(' & '));
   para(`Prepared ${today} with the WRS Retirement Calculator. All amounts are in today's dollars unless marked nominal. Planning estimate only; confirm with ETF and SSA before deciding.`+(S.sample?' These are the SAMPLE numbers, not real data.':''));
+  para($('#summary').textContent,10.5,[20,20,20]);
   for(const el of document.querySelectorAll('#tl > span'))if(!el.querySelector('.sample'))para(el.textContent,9,[30,30,30]);
   h2('Headline results');
   kv([...document.querySelectorAll('#kpis .kpi')].map(k=>[k.querySelector('b').textContent,k.querySelector('.kv').textContent+' - '+k.querySelector('small').textContent]),['Result','Value']);
@@ -637,6 +648,34 @@ function render(){
   for(const[id,X]of[['a',A],['b',B]]){const el=$('#wrsAutoTxt-'+id);if(el)el.textContent=X.wr?(X.wr.auto?`Starts ${MON[X.wr.smi]} ${X.wr.sy}, at age ${mo(X.wr.ageM)}. Untick to choose a later age.`:`Starts ${MON[X.wr.smi]} ${X.wr.sy}, at age ${mo(X.wr.ageM)}.`):''}
   $('#tl').innerHTML=PP.map(line).join('')+(S.sample?'<span><span class="sample">Sample numbers — clear them under Save, load and share</span></span>':'');
   const sus=sustainable(C),firstY=Math.floor(R.first/12),atStop=out.find(r=>r.retM>0)||out[0];
+  /* checklist of what's entered */
+  {const items=[];const add=(state,label,sec,pid)=>items.push({state,label,sec,pid});
+   if(S.sample)add('todo','Sample numbers showing','save');
+   for(const[id,X]of[['a',A],['b',B]].slice(0,PP.length)){const p=X.p,n=PP.length>1?p.name+': ':'';
+     add(p.by&&p.stop?'ok':'todo',n+'dates','dates-'+id,id);
+     const paid=X.rows.some(r=>r.sal>0&&r.m>0)||!X.rows.length;add(paid?'ok':'todo',n+(paid?'salary':'enter salary'),'salary-'+id,id);
+     if(!p.wrsOn)add('na',n+'no WRS pension','wrs-'+id,id);
+     else{const has=(+p.pre||0)+(+p.post||0)>0||String(p.past||'').trim()!=='';add(has?'ok':'todo',n+(has?'WRS service':'add WRS service from your statement'),'wrs-'+id,id)}
+     const yrs=Object.keys(X.H.earn).length;add(yrs?'ok':'todo',n+(yrs?`SS earnings (${yrs} yrs)`:'import SS earnings'),'ss-'+id,id)}
+   add(C.h.spend>0?'ok':'todo',C.h.spend>0?'spending':'enter retirement spending','hh');
+   const todo=items.filter(i=>i.state==='todo').length;
+   $('#check').innerHTML=items.map((i,k)=>`<button type="button" class="${i.state}" data-k2="${k}"><span class="ic">${i.state==='ok'?'✓':i.state==='na'?'–':'!'}</span>${esc(i.label)}</button>`).join('');
+   $('#check').setAttribute('aria-label',todo?`${todo} item${todo>1?'s':''} still to enter`:'Everything entered');
+   window.__checkItems=items}
+  /* plain-language summary */
+  {const ret=out.filter(r=>r.retM>0),t=R.t,parts=[],poss=n=>n==='You'?'your':esc(n)+'’s',lastY=out[out.length-1].y;
+   const spendTxt=`${k$(sus)} a year`;
+   if(R.dep===null)parts.push(`You can spend about <b>${spendTxt}</b> after tax, in today's dollars, through ${lastY}${sus>=C.h.spend?`, more than the ${k$(C.h.spend)} you entered`:`, which is less than the ${k$(C.h.spend)} you entered`}.`);
+   else parts.push(`At ${k$(C.h.spend)} a year, retirement savings run out in <b>${R.dep}</b>. To last through ${lastY}, spending would need to be about <b>${spendTxt}</b>.`);
+   if(ret.length){let mi=0;ret.forEach((r,j)=>{if(r.wd/r.F>ret[mi].wd/ret[mi].F)mi=j});const peak=ret[mi].wd/ret[mi].F;
+     if(peak>1000){let a=mi,b=mi;while(a>0&&ret[a-1].wd/ret[a-1].F>=peak*.6)a--;while(b<ret.length-1&&ret[b+1].wd/ret[b+1].F>=peak*.6)b++;
+       const avg=ret.slice(a,b+1).reduce((s,r)=>s+r.wd/r.F,0)/(b-a+1);let why='';
+       const src=[['sa',`${poss(A.p.name)} Social Security starts`],['wa',`${poss(A.p.name)} WRS pension starts`]].concat(two?[['sb',`${poss(B.p.name)} Social Security starts`],['wb',`${poss(B.p.name)} WRS pension starts`]]:[]);
+       let best=null;for(const[k,txt]of src){const f0=out.find(r=>r[k]>0);if(f0&&f0.y>ret[a].y&&f0.y<=ret[b].y+1&&(!best||f0.y>best.y))best={y:f0.y,txt}}if(best)why=`, until ${best.txt}`;
+       parts.push(`The heaviest draw on retirement savings is <b>${ret[a].y===ret[b].y?ret[a].y:ret[a].y+'–'+ret[b].y}</b>${why}, averaging ${k$(avg)} a year before tax.`)}
+     const allOn=ret.find(r=>(!A.wr||!A.wr.m0||r.wa>0)&&r.sa>0&&(!two||((!B.wr||!B.wr.m0||r.wb>0)&&r.sb>0)))||null;
+     if(allOn){const cov=Math.min(100,Math.round((allOn.wa+allOn.wb+allOn.sa+allOn.sb+allOn.oth)*(1-t)/allOn.need*100));parts.push(`Once every pension and Social Security check has started (${allOn.y}), they cover about <b>${cov}%</b> of spending${cov<100?'; retirement savings cover the rest':''}.`)}}
+   $('#summary').innerHTML=parts.join(' ');}
   $('#peek').innerHTML=`<span>Spending you can sustain: <b style="color:${R.dep===null&&sus>=C.h.spend?'var(--acc)':'var(--warn)'}">${k$(sus)}/yr</b> after tax <span class="note">(you entered ${k$(C.h.spend)})</span></span><button type="button" class="ghost" id="peekGo">See results →</button>`;
   const inc=X=>{const w=X.wr&&X.wr.m0?X.wr.m0/fy(R,X.wr.sy):0,s=X.ss.b0/fy(R,X.ss.cy),sp=X.ss.sp0?X.ss.sp0/fy(R,Math.floor(X.ss.spAbs/12)):0;return{w,s:s+sp,t:w+s+sp}};
   const ia=inc(A),ib=inc(B);
