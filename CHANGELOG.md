@@ -2,6 +2,11 @@
 
 What's changed in the WRS Retirement Calculator, newest first. ← [Back to the guide](guide.html)
 
+## 4.1 — November 30, 2026
+
+**Added**
+- **"Show required minimum distributions" checkbox** on the income chart: it adds a yellow line for each year's RMD after tax, today's dollars, plus a legend entry and the amount in the hover details. The setting is remembered, and the PDF shows it when ticked.
+
 ## 4.0 — November 30, 2026
 
 **Added**

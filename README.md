@@ -108,6 +108,7 @@ Pre-tax retirement accounts (457, 403(b), 401(k), traditional IRA) have required
 
 - **When they start:** age 73 if born 1951–1959, and 75 if born in 1960 or later (SECURE 2.0).
 - **How much:** each year's RMD is the pre-tax balance divided by the [IRS Uniform Lifetime Table](https://www.irs.gov/publications/p590b) factor for that age, for example 26.5 at 73.
+- **On the chart:** tick "Show required minimum distributions" under the income chart to add a yellow line for each year's RMD after tax. Where it rises above the purple retirement-savings bar, the RMD forces a bigger withdrawal than you need.
 - **In the results:** an RMD column in the year-by-year table, and a sentence in the summary saying when they start and how much extra tax they cause in years when they're more than you need. Any distribution beyond what you need is taxed at your flat rate, and the rest goes back into retirement savings.
 - **Your WRS pension:** the annuity already meets its own distribution rules, so only your other pre-tax accounts are affected.
 - **Not modeled:** the still-working exception for a current employer's plan, the April 1 first-year deadline, the joint table for a spouse more than 10 years younger, and qualified charitable distributions.
