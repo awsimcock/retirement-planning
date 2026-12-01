@@ -2,6 +2,11 @@
 
 What's changed in the WRS Retirement Calculator, newest first. ← [Back to the guide](guide.html)
 
+## 4.2 — December 1, 2026
+
+**Changed**
+- **Clearer split between each person and the household:** the inputs now have two headings, "Each person" and "Household — shared by both of you." The person tabs only stay pinned while you're in a person's sections, so household retirement savings and spending no longer look like they belong to whoever's tab is selected.
+
 ## 4.1 — November 30, 2026
 
 **Added**

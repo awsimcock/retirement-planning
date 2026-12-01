@@ -47,6 +47,8 @@ details.mini{margin-top:8px}details.mini>summary{cursor:pointer;font-size:13px;c
 .peek b{font-family:"Red Hat Display",sans-serif;font-size:19px}
 .peek button{min-height:40px;padding:8px 12px}
 
+.grpH{font-size:18px;margin:22px 0 10px;padding-top:14px;border-top:1px solid var(--line);color:var(--ink)}
+.personGrp{position:relative}
 .tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:6px;margin-bottom:12px;position:sticky;top:8px;z-index:5}
 .tabs button{background:transparent;color:var(--ink);border:0;font:700 16px "Red Hat Display",sans-serif;border-radius:8px;min-height:44px;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tabs button[aria-selected=true]{background:var(--acc);color:var(--bg)}
@@ -133,8 +135,10 @@ footer{color:var(--mute);font-size:14px}footer ul{padding-left:20px;margin:0 0 8
 <textarea id="io" style="margin-top:8px;min-height:70px" placeholder="Paste a copied scenario here, then press Load" aria-label="Scenario text"></textarea><p class="hint" id="ioMsg"></p></details>
 </div></details>
 <label class="chk" style="background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:0 14px;margin-bottom:12px"><input type="checkbox" data-k="two"> Include a spouse or partner</label>
-<div class="tabs" role="tablist" id="tabs"><button type="button" role="tab" id="tab-a" aria-selected="true"></button><button type="button" role="tab" id="tab-b" aria-selected="false"></button></div>
-<div id="pa"></div><div id="pb" hidden></div>
+<h2 class="grpH"><span class="twoOnly">Each person</span><span class="oneOnly">You</span></h2>
+<div class="personGrp"><div class="tabs" role="tablist" id="tabs"><button type="button" role="tab" id="tab-a" aria-selected="true"></button><button type="button" role="tab" id="tab-b" aria-selected="false"></button></div>
+<div id="pa"></div><div id="pb" hidden></div></div>
+<h2 class="grpH">Household<span class="twoOnly"> — shared by both of you</span></h2>
 
 <details class="sec" open data-sec="hh"><summary>Household retirement savings and spending</summary><div class="body">
 <div class="row">
@@ -521,7 +525,7 @@ for(const ta of document.querySelectorAll('textarea[data-k=hist]'))ta.addEventLi
 function importText(id,t){const H=parseHist(t),ys=Object.keys(H.earn).sort(),msg=$('#hm-'+id);if(!ys.length){msg.textContent=H.bad?'That file isn’t readable XML.':'No “year, amount” rows found.';return}
   S[id].hist=ys.map(y=>y+', '+Math.round(H.earn[y])).join('\n');
   if(H.dob){const m=H.dob.match(/^(\d{4})-(\d{2})/);if(m){S[id].by=+m[1];S[id].bm=+m[2]}}S.sample=false;syncInputs()}
-function showTwo(){const t=!!S.h.two;$('#tabs').hidden=!t;for(const el of document.querySelectorAll('.twoOnly'))el.hidden=!t;if(!t)setView('a')}
+function showTwo(){const t=!!S.h.two;$('#tabs').hidden=!t;for(const el of document.querySelectorAll('.twoOnly'))el.hidden=!t;for(const el of document.querySelectorAll('.oneOnly'))el.hidden=t;if(!t)setView('a')}
 function tabs(){const c=clean();$('#tab-a').textContent=c.a.name;$('#tab-b').textContent=c.b.name}
 function setView(v){S.view=v;$('#pa').hidden=v!=='a';$('#pb').hidden=v!=='b';$('#tab-a').setAttribute('aria-selected',v==='a');$('#tab-b').setAttribute('aria-selected',v==='b');tabs()}
 $('#tab-a').onclick=()=>{setView('a');save()};$('#tab-b').onclick=()=>{setView('b');save()};
