@@ -40,6 +40,8 @@ details.mini{margin-top:8px}details.mini>summary{cursor:pointer;font-size:13px;c
 .check button.ok .ic{background:var(--acc);color:var(--bg)}.check button.todo{border-color:var(--warn)}.check button.todo .ic{border:1.5px solid var(--warn);color:var(--warn)}
 .check button.na{color:var(--mute)}.check button.na .ic{border:1.5px solid var(--line);color:var(--mute)}
 .spendCtl{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:0 0 14px}.spendCtl label{display:block;color:var(--ink);font-weight:600;font-size:15px;margin-bottom:8px}
+.steps{margin-top:12px;padding-top:10px;border-top:1px solid var(--line);display:grid;gap:6px}.stepsH{font-weight:600;font-size:15px}
+.stepRow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:15px}.stepRow .chk{min-height:40px;display:flex;align-items:center;gap:6px}.stepRow input[type=number]{width:96px;min-height:40px;padding:6px 8px}.stepAge{color:var(--mute);font-size:13px;min-width:7em}
 .spendRow{display:grid;grid-template-columns:160px minmax(0,1fr) auto;gap:12px;align-items:center}.spendRow input[type=range]{min-height:44px;padding:0;border:0;background:transparent;accent-color:var(--acc)}
 @media(max-width:600px){.spendRow{grid-template-columns:1fr}}
 .summary{font-size:18px;line-height:1.5;margin:0 0 14px;max-width:80ch}.summary b{color:#fff}
@@ -185,7 +187,10 @@ footer{color:var(--mute);font-size:14px}footer ul{padding-left:20px;margin:0 0 8
 <div class="panel">
 <div class="resBar"><button type="button" id="pdf" class="pdfBtn"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M12 11v6"/><path d="m9 14 3 3 3-3"/></svg>Save PDF report</button><span class="hint" id="pdfMsg">Your inputs, the charts and every results table in one printable file.</span></div>
 <div class="spendCtl"><label for="resSpend">Try a different spending level <span class="note">(after tax, today's $ per year)</span></label>
-<div class="spendRow"><input type="number" id="resSpend" step="1000" min="0" inputmode="numeric"><input type="range" id="resSpendR" min="0" max="300000" step="1000" aria-label="Spending, after tax, per year"><button type="button" class="ghost" id="useMax">Use the most that lasts</button></div></div>
+<div class="spendRow"><input type="number" id="resSpend" step="1000" min="0" inputmode="numeric"><input type="range" id="resSpendR" min="0" max="300000" step="1000" aria-label="Spending, after tax, per year"><button type="button" class="ghost" id="useMax">Use the most that lasts</button></div>
+<div class="steps"><span class="stepsH">Spend less later <span class="note">(for example, as travel slows down)</span></span>
+<div class="stepRow"><label class="chk"><input type="checkbox" data-k="st1On"> From</label><input type="number" data-k="st1Y" aria-label="First step: from year" placeholder="year"><span class="stepAge" id="st1Age"></span><span>spend</span><input type="number" data-k="st1P" aria-label="First step: percent of starting spending"><span>% of the starting amount</span></div>
+<div class="stepRow"><label class="chk"><input type="checkbox" data-k="st2On"> From</label><input type="number" data-k="st2Y" aria-label="Second step: from year" placeholder="year"><span class="stepAge" id="st2Age"></span><span>spend</span><input type="number" data-k="st2P" aria-label="Second step: percent of starting spending"><span>% of the starting amount</span></div></div></div>
 <p class="summary" id="summary"></p>
 <div class="tl" id="tl"></div>
 <div class="kpis" id="kpis"></div>
@@ -311,6 +316,8 @@ function defLimit(y,age,infl){const b=DEF_LIM[y]||(y<2026?DEF_LIM[2026]:DEF_LIM[
 function saveFor(h,p,r,F){const pay=r.sal*r.m/12,mode=p.saveMode||'pct';let emp;
   if(mode==='amt')emp=(+p.saveAmt||0)*F*r.m/12;else if(mode==='max')emp=defLimit(r.y,r.y-p.by,h.infl/100)*(p.save2?2:1)*(r.m>0?1:0);else emp=pay*(+p.savePct||0)/100;
   emp=Math.min(emp,pay*0.9);return{emp,match:pay*(+p.matchPct||0)/100}}
+/* later-life spending steps: from a chosen year, spend a % of the starting level (the latest step that has begun applies) */
+function stepMul(h,y){let m=1,from=-1;for(const k of['st1','st2'])if(h[k+'On']&&+h[k+'Y']&&y>=+h[k+'Y']&&+h[k+'Y']>from){from=+h[k+'Y'];m=Math.max(0,(+h[k+'P']||0)/100)}return m}
 function salRows(h,p){const o=[];const n=Math.min(p.stop,h.startYear+55);for(let y=h.startYear;y<=n;y++){const s=p.sal[y]||{};const bump=p.bump||0;const proj=p.sal0*(1+p.raise/100)**(y-h.startYear)+bump;const v=s.v!==undefined&&s.v!==''&&isFinite(+s.v);const m=s.m!==undefined&&s.m!==''&&isFinite(+s.m)?clamp(+s.m,0,12):12;o.push({y,age:y-p.by,proj,typed:v,sal:Math.max(0,v?+s.v+bump:proj),w:s.w!==false,s:s.s!==false,m})}return o}
 
 function person(h,p,CP){
@@ -427,7 +434,7 @@ function calc(S,o={}){
       if(alB)sb=alA?ssOwn(B,y,CP)+ssSp(B,y,CP):Math.max(ssOwn(B,y,CP),ssSurv(B,A,y,CP))}
     if(h.hair&&y>=h.hairY){sa*=h.hairP/100;sb*=h.hairP/100}
     let oth=0;if(+h.othAmt>0&&y>=h.othY&&(!+h.othEnd||y<=h.othEnd)){if(othF===null)othF=F;oth=h.othAmt*(h.othInf?F:othF)}
-    const retM=clamp((y+1)*12-Math.max(first,y*12),0,12),need=spend*F*(!two||(alA&&alB)?1:h.survSpend/100)*retM/12;
+    const retM=clamp((y+1)*12-Math.max(first,y*12),0,12),need=spend*F*(!two||(alA&&alB)?1:h.survSpend/100)*stepMul(h,y)*retM/12;
     const netInc=(wa+wb+sa+sb+oth)*(1-t)+netPay,gap=need-netInc;
     let wd=gap>0?gap/(1-tw):0;const surplus=gap<0?-gap:0,rate=(anyWork?h.rW:h.rR)/100;
     /* required minimum distributions from the pre-tax share, owner by owner; a survivor takes over the whole account */
@@ -447,7 +454,7 @@ function sustainable(S,o={}){let lo=0,hi=Math.max(400000,S.h.spend*4);for(let k=
 const SUG_H={infl:2.4,wage:3.6,adj:1.6,rW:6,rR:5,survSpend:70,hairY:2033,hairP:78},SUG_P={raise:3,plan:95,mpRate:14.4,mpInt:5,acRate:5};
 const PA={name:'You',by:1975,bm:6,plan:95,stop:2037,wrsOn:true,wrsA:65,wrsM:0,ssA:67,ssM:0,sal0:95000,raise:3,savePct:10,saveMode:'pct',saveAmt:15000,save2:false,matchPct:0,cat:'gen',hire:2025,pre:0,post:1,past:'88000',opt:'c100',mpBal:0,mpRate:14.4,mpInt:5,acBal:0,acAmt:0,acRate:5,acPay:'life',acN:120,acLumpA:65,wrsAuto:true,hist:'',sal:{},bday:15};
 const PB={...PA,name:'Spouse',by:1977,bm:9,plan:95,stop:2039,wrsOn:false,ssA:67,sal0:72000,raise:3,savePct:8,hire:2012,post:0,past:'',opt:'life',sal:{}};
-const HD={startYear:NOW,bal:450000,contrib:6000,rW:6,rR:5,spend:90000,survSpend:70,tax:15,incTax:20,othAmt:0,othY:NOW,othEnd:0,othInf:true,infl:2.4,wage:3.6,adj:1.6,hair:false,hairY:2033,hairP:78,two:true,preTax:100,ownA:50};
+const HD={startYear:NOW,bal:450000,contrib:6000,rW:6,rR:5,spend:90000,survSpend:70,tax:15,incTax:20,othAmt:0,othY:NOW,othEnd:0,othInf:true,infl:2.4,wage:3.6,adj:1.6,hair:false,hairY:2033,hairP:78,two:true,preTax:100,ownA:50,st1On:false,st1Y:'',st1P:80,st2On:false,st2Y:'',st2P:65};
 function sampleHist(by,lo,hiR){const L=[];for(let y=by+22;y<NOW;y++){const r=Math.min(hiR,lo+(y-by-22)*0.05);L.push(y+', '+Math.round(AWI[Math.min(y,2025)]*r*(y>2025?1.04:1)))}return L.join('\n')}
 function fresh(){return{h:{...HD},a:{...PA,sal:{},hist:sampleHist(1975,.5,1.3)},b:{...PB,sal:{},hist:sampleHist(1977,.45,.95)},sample:true,view:'a'}}
 const KEY='wrs-ss-couple.v1';let S;
@@ -533,6 +540,7 @@ document.addEventListener('input',e=>{const el=e.target;
   if(el.dataset.sp){const o=S[el.dataset.sp].sal[el.dataset.sy]=S[el.dataset.sp].sal[el.dataset.sy]||{};o[el.dataset.f]=el.type==='checkbox'?el.checked:el.value;S.sample=false;sched();return}
   if(!el.dataset.k)return;const o=tgt(el),k=el.dataset.k;o[k]=el.type==='checkbox'?el.checked:el.value;S.sample=false;
   if(['by','stop','sal0','raise','startYear'].includes(k)){if(el.dataset.p)buildSal(el.dataset.p);else{buildSal('a');buildSal('b')}}
+  if((k==='st1On'||k==='st2On')&&o[k]){const n=k[2],yk='st'+n+'Y';if(!+o[yk]){o[yk]=Math.floor(calc(clean()).first/12)+(n==='1'?10:20);const e2=document.querySelector(`[data-k=${yk}]`);if(e2)e2.value=o[yk]}}
   if(k==='wrsOn'||k==='wrsAuto'||k==='saveMode')showWrs();if(k==='two')showTwo();if(k==='name')tabs();sched()});
 document.addEventListener('change',e=>{const el=e.target;
   if(el.dataset.k==='stop'&&el.dataset.p){const y0=num(S.h.startYear)||NOW,v=num(el.value);if(!v||v<y0){S[el.dataset.p].stop=y0;el.value=y0;buildSal(el.dataset.p);const m=$('#stopMsg-'+el.dataset.p);m.textContent=`Moved to ${y0}: the last year working can't be before this year. Already retired? Set ${y0}'s months worked to 0.`;m.style.color='var(--warn)';sched()}}if(el.type==='checkbox'||el.tagName==='SELECT')el.dispatchEvent(new Event('input',{bubbles:true}));
@@ -638,7 +646,7 @@ async function makeReport(){
     const rows=salRows(C.h,p);if(rows.length){need(40);para(`${p.name}: salary by year (entered = typed over the projection)`,9,[30,30,30]);tbl({head:[['Year','Age','Salary','Entered?','Months','WRS','SS']],body:rows.map(r=>[r.y,r.age,d0(r.sal),r.typed?'entered':'projected',r.m,p.wrsOn?(r.w?'yes':'no'):'-',r.s?'yes':'no'])})}
     const E=Object.keys(X.H.earn).sort().map(y=>[y,d0(X.H.earn[y])]);if(E.length){need(40);para(`${p.name}: Social Security earnings history used`,9,[30,30,30]);const body=[];for(let i=0;i<E.length;i+=3)body.push([...(E[i]||['','']),...(E[i+1]||['','']),...(E[i+2]||['',''])]);tbl({head:[['Year','Earnings','Year','Earnings','Year','Earnings']],body})}}
   const h=C.h;h2('Household and assumptions');
-  kv([['Retirement savings now',d0(h.bal)],['Extra saved per year while either works',d0(h.contrib)],['Return while working / in retirement',`${h.rW}% / ${h.rR}%`],['Retirement spending, after tax',d0(h.spend)+'/yr'],...(two?[['Spending after one of you dies',h.survSpend+'%']]:[]),
+  kv([['Retirement savings now',d0(h.bal)],['Extra saved per year while either works',d0(h.contrib)],['Return while working / in retirement',`${h.rW}% / ${h.rR}%`],['Retirement spending, after tax',d0(h.spend)+'/yr'+['st1','st2'].filter(k=>h[k+'On']&&+h[k+'Y']).map(k=>`, ${h[k+'P']}% from ${h[k+'Y']}`).join('')],...(two?[['Spending after one of you dies',h.survSpend+'%']]:[]),
     ['Tax on pensions, SS and pre-tax withdrawals',`${h.tax}%`],['Income tax on pay (plus FICA 7.65%)',`${h.incTax??''}%`],['Pre-tax share of retirement savings',`${h.preTax??100}%`+(two?` (${h.ownA??50}% in ${C.a.name}'s name)`:'')],['Other income',+h.othAmt?`${d0(h.othAmt)}/yr from ${h.othY}${+h.othEnd?' to '+h.othEnd:''}${h.othInf?', rises with inflation':''}`:'-'],
     ['Inflation / wage growth / WRS adjustment',`${h.infl}% / ${h.wage}% / ${h.adj}%`],['Social Security shortfall modeled',h.hair?`${h.hairP}% paid from ${h.hairY}`:'No'],['First year of salary tables',h.startYear]]);
   /* results tables */
@@ -698,6 +706,7 @@ function render(){
   window.__sus=sus;{const ri=$('#resSpend'),rr=$('#resSpendR'),mx=Math.max(300000,Math.ceil(Math.max(sus,C.h.spend)*1.5/50000)*50000);rr.max=mx;if(document.activeElement!==ri)ri.value=C.h.spend;if(document.activeElement!==rr)rr.value=C.h.spend;$('#useMax').textContent=`Use the most that lasts (${k$(sus)})`}
   for(const[id,X]of[['a',A],['b',B]])for(const r of X.rows){const el=document.getElementById(`sv-${id}-${r.y}`);if(el){const F=(1+C.h.infl/100)**(r.y-C.h.startYear),sf=saveFor(C.h,X.p,r,F);el.textContent=k$((sf.emp+sf.match)/F)}}
   for(const id of['a','b']){const el=document.querySelector(`#p${id} input[data-k=stop]`);if(el)el.min=C.h.startYear}
+  for(const n of['1','2']){const el=$('#st'+n+'Age'),y=+C.h['st'+n+'Y'];el.textContent=y?`(${PP.map(X=>(PP.length>1?X.p.name+' ':'age ')+(y-X.p.by)).join(', ')})`:''}
   /* checklist of what's entered */
   {const items=[];const add=(state,label,sec,pid)=>items.push({state,label,sec,pid});
    if(S.sample)add('todo','Sample numbers showing','save');
@@ -715,8 +724,9 @@ function render(){
   /* plain-language summary */
   {const ret=out.filter(r=>r.retM>0),t=R.t,parts=[],poss=n=>n==='You'?'your':esc(n)+'’s',lastY=out[out.length-1].y;
    const spendTxt=`${k$(sus)} a year`;
-   if(R.dep===null)parts.push(`Spending <b>${k$(C.h.spend)} a year</b> after tax (today's dollars) lasts through ${lastY}, leaving about ${k$(endBal(R))} in retirement savings. At most, you could spend about ${spendTxt} and still last through ${lastY}, using up retirement savings by then.`);
-   else parts.push(`At ${k$(C.h.spend)} a year, retirement savings run out in <b>${R.dep}</b>. To last through ${lastY}, spending would need to be about <b>${spendTxt}</b>.`);
+   const stTxt=['st1','st2'].filter(k=>C.h[k+'On']&&+C.h[k+'Y']).sort((a,b)=>C.h[a+'Y']-C.h[b+'Y']).map(k=>`${C.h[k+'P']}% from ${C.h[k+'Y']}`).join(', ');
+   if(R.dep===null)parts.push(`Spending <b>${k$(C.h.spend)} a year</b>${stTxt?` (then ${stTxt})`:''} after tax (today's dollars) lasts through ${lastY}, leaving about ${k$(endBal(R))} in retirement savings. At most, you could ${stTxt?'start at':'spend'} about ${spendTxt}${stTxt?' (with the same later cuts)':''} and still last through ${lastY}, using up retirement savings by then.`);
+   else parts.push(`At ${k$(C.h.spend)} a year${stTxt?` (then ${stTxt})`:''}, retirement savings run out in <b>${R.dep}</b>. To last through ${lastY}, spending would need to be about <b>${spendTxt}</b>.`);
    if(ret.length){let mi=0;ret.forEach((r,j)=>{if(r.wd/r.F>ret[mi].wd/ret[mi].F)mi=j});const peak=ret[mi].wd/ret[mi].F;
      if(peak>1000){let a=mi,b=mi;while(a>0&&ret[a-1].wd/ret[a-1].F>=peak*.6)a--;while(b<ret.length-1&&ret[b+1].wd/ret[b+1].F>=peak*.6)b++;
        const avg=ret.slice(a,b+1).reduce((s,r)=>s+r.wd/r.F,0)/(b-a+1);let why='';

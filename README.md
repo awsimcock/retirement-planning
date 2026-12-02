@@ -45,6 +45,8 @@ Under the summary strip, a **checklist** shows what's entered and what's still m
 
 At the top of the results tab, **"Try a different spending level"** lets you type an amount or drag a slider (after tax, in today's dollars) and watch everything update. "Use the most that lasts" jumps to the highest spending that lasts through the last plan-to age. It changes the same spending value as the household section on the information tab.
 
+Below it, **"Spend less later"** lets you plan to spend less as you get older and travel less. Tick a step, pick the year it starts (each person's age that year is shown next to it), and set the share of your starting spending to keep, for example 80% from age 75 and 65% from age 85. When you tick a step with no year, it fills in 10 or 20 years after the first person stops working. The latest step that has started applies, and it combines with the "after one of you dies" share. "Use the most that lasts" then finds the highest *starting* spending that still lasts with those cuts, so planning to slow down later lets you spend more in the early years. The steps show in the summary and the PDF report.
+
 Start with the "Your spending" tile: **Lasts ✓** means your entered spending holds up through the last plan-to age, and it shows how much retirement savings would be left. The summary also gives the most you could spend while still lasting, which spends retirement savings down to zero by then.
 
 ## WRS payout options and additional contributions
@@ -149,7 +151,7 @@ It's a planning tool, not advice. Confirm with ETF's benefit estimate and your S
 
 ## How it's validated
 
-`tests/validate.mjs` checks the calculator against ETF's and SSA's own published numbers. Run `node tests/validate.mjs` (Node 18 or later, no installs). It runs 168 checks, and all pass:
+`tests/validate.mjs` checks the calculator against ETF's and SSA's own published numbers. Run `node tests/validate.mjs` (Node 18 or later, no installs). It runs 205 checks, and all pass:
 
 | Area | Checked against | What's tested |
 | --- | --- | --- |

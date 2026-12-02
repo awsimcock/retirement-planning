@@ -2,6 +2,12 @@
 
 What's changed in the WRS Retirement Calculator, newest first. ← [Back to the guide](guide.html)
 
+## 4.7 — December 1, 2026
+
+**Added**
+- **Spend less later.** On the results tab, under "Try a different spending level", you can add up to two steps that cut spending from a chosen year, as a share of the starting amount (for example 80% from 2048 and 65% from 2058). Ages are shown beside the year, a sensible year fills in when you tick a step, and the latest step that has started applies. "Use the most that lasts" now finds the highest starting spending that lasts with those cuts. The steps appear in the summary and the PDF report and are saved with scenario files.
+- **Tests:** six new checks for spending steps, now 205 in all.
+
 ## 4.6 — December 1, 2026
 
 **Fixed**

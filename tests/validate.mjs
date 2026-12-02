@@ -12,7 +12,7 @@ if (start < 0 || end < 0) throw new Error('engine markers not found in index.htm
 let code = html.slice(start, end)
   .replace(/try\{S=JSON\.parse\(localStorage\.getItem\(KEY\)\|\|'null'\)\}catch\(e\)\{S=null\}/, 'S=null;')
   .replace(/function save\(\)\{[^}]*\}[^}]*\}\}/, 'function save(){}');
-const E = new Function(code + '\nreturn {defLimit,saveFor,ULT,ult,rmdAge,AWI,TM,COLA,OF,G60,G180,MPF,awi,tmax,qc,cola,cpMaker,fraM,sfraM,optFactor,lin,person,link,calc,sustainable,salRows,PA,PB,HD,ssOwn,ssSp,ssSurv};')();
+const E = new Function(code + '\nreturn {stepMul,defLimit,saveFor,ULT,ult,rmdAge,AWI,TM,COLA,OF,G60,G180,MPF,awi,tmax,qc,cola,cpMaker,fraM,sfraM,optFactor,lin,person,link,calc,sustainable,salRows,PA,PB,HD,ssOwn,ssSp,ssSurv};')();
 
 let pass = 0, fail = 0; const fails = [];
 const near = (a, b, tol) => Math.abs(a - b) <= tol;
@@ -179,6 +179,21 @@ check('Money purchase sample at 5% ($29,521 x age-55 factor)', +(29521 * E.lin(E
   check('Non-working spouse: retirement spending starts when the earner stops', duo.first, solo.first, 0, 'model rule');
   check('Non-working spouse: no spending drawn before the earner stops', duo.out.filter(r => r.y <= 2036).reduce((s, r) => s + r.need, 0), 0, 0.5, 'model rule');
   check('Non-working spouse: savings last at least as long as without them', (duo.dep ?? 9999) >= (solo.dep ?? 9999), true, 0, 'spousal SS only adds income');
+}
+// Spending steps: the latest step that has begun applies, and calc uses it
+{
+  const h = { st1On: true, st1Y: 2045, st1P: 80, st2On: true, st2Y: 2055, st2P: 60 };
+  check('Spending step: before first step 100%', E.stepMul(h, 2044), 1, 0, 'model rule');
+  check('Spending step: from 2045 80%', E.stepMul(h, 2050), 0.8, 0, 'model rule');
+  check('Spending step: from 2055 60%', E.stepMul(h, 2060), 0.6, 0, 'model rule');
+  check('Spending step: off when unticked', E.stepMul({ ...h, st1On: false, st2On: false }, 2060), 1, 0, 'model rule');
+  const base = (h, a) => ({ h: { ...E.HD, startYear: 2026, infl: 0, rR: 0, rW: 0, adj: 0, two: false, hair: false, othAmt: 0, contrib: 0, ...h },
+    a: { ...E.PA, sal: {}, hist: '', wrsOn: false, ...a }, b: { ...E.PB, sal: {}, hist: '', wrsOn: false } });
+  const st = { spend: 80000, bal: 2e6, st1On: true, st1Y: 2045, st1P: 80, st2On: false, st2Y: 0, st2P: 65 };
+  const R = E.calc(base(st, { by: 1966, stop: 2025, ssA: 70, plan: 95 })), R0 = E.calc(base({ ...st, st1On: false }, { by: 1966, stop: 2025, ssA: 70, plan: 95 }));
+  const r = R.out.find(o => o.y === 2050), r0 = R0.out.find(o => o.y === 2050);
+  check('Spending step: calc need in 2050 is 80% of base', r.need / r0.need, 0.8, 1e-9, 'model rule');
+  check('Spending step: sustainable start rises with a later cut', E.sustainable(base(st, { by: 1966, stop: 2025, ssA: 70, plan: 95 })) > E.sustainable(base({ ...st, st1On: false }, { by: 1966, stop: 2025, ssA: 70, plan: 95 })) ? 1 : 0, 1, 0, 'model rule');
 }
 // Option tables are monotonic (sanity on transcription)
 for (const k in E.OF) { let bad = 0; E.OF[k].forEach((row, j) => row.forEach((v, i) => { if (i && v > row[i - 1]) bad++; if (j && v < E.OF[k][j - 1][i]) bad++ })); check(`Option table ${k} monotonic`, bad, 0, 0, ET4107); }
