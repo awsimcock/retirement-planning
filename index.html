@@ -457,7 +457,7 @@ S=S&&S.a&&S.b&&S.h?{...S,h:{...HD,...keepOldH(S.h)},a:{...PA,...keepOld(S.a),sal
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 const num=v=>v===''||v===null||!isFinite(+v)?0:+v;
 function clean(){const h={...S.h};for(const k in HD)if(typeof HD[k]==='number')h[k]=num(h[k]);
-  const fix=(p,D)=>{const q={...p};for(const k in D)if(typeof D[k]==='number')q[k]=num(q[k]);if(!q.by)q.by=D.by;if(!q.plan)q.plan=90;q.stop=Math.max(q.stop,h.startYear-1);q.name=String(q.name||'').trim()||D.name;return q};
+  const fix=(p,D)=>{const q={...p};for(const k in D)if(typeof D[k]==='number')q[k]=num(q[k]);if(!q.by)q.by=D.by;if(!q.plan)q.plan=90;q.stop=Math.max(q.stop,h.startYear);q.name=String(q.name||'').trim()||D.name;return q};
   return{h,a:fix(S.a,PA),b:fix(S.b,PB)}}
 
 /* ---------- formatting ---------- */
@@ -477,7 +477,7 @@ function personHTML(id){const P=`data-p="${id}"`;return `
 <label><span>Birth year</span><input type="number" ${P} data-k="by"></label>
 <label><span>Birth month (1–12)</span><input type="number" ${P} data-k="bm" min="1" max="12"></label>
 <label><span>Birth day (1–31)</span><input type="number" ${P} data-k="bday" min="1" max="31"></label>
-<label><span>Last year working</span><input type="number" ${P} data-k="stop"></label></div>
+<label><span>Last year working</span><input type="number" ${P} data-k="stop" min="${NOW}"><small class="sug stopMsg" id="stopMsg-${id}">This year or later. Already retired? Use this year and set its months worked to 0.</small></label></div>
 <h3>Social Security claimed at age</h3><div class="row"><label><span>Years (62–70)</span><input type="number" ${P} data-k="ssA" min="62" max="70"></label><label><span>+ months</span><input type="number" ${P} data-k="ssM" min="0" max="11"></label></div>
 <div class="wrsOnly"><h3>WRS pension starts</h3><label class="chk"><input type="checkbox" ${P} data-k="wrsAuto"> Right after the last year working</label><p class="hint" id="wrsAutoTxt-${id}" style="margin-top:0"></p><div class="row wrsManual"><label><span>At age (years)</span><input type="number" ${P} data-k="wrsA"></label><label><span>+ months</span><input type="number" ${P} data-k="wrsM" min="0" max="11"></label></div></div>
 </div></details>
@@ -533,7 +533,8 @@ document.addEventListener('input',e=>{const el=e.target;
   if(!el.dataset.k)return;const o=tgt(el),k=el.dataset.k;o[k]=el.type==='checkbox'?el.checked:el.value;S.sample=false;
   if(['by','stop','sal0','raise','startYear'].includes(k)){if(el.dataset.p)buildSal(el.dataset.p);else{buildSal('a');buildSal('b')}}
   if(k==='wrsOn'||k==='wrsAuto'||k==='saveMode')showWrs();if(k==='two')showTwo();if(k==='name')tabs();sched()});
-document.addEventListener('change',e=>{const el=e.target;if(el.type==='checkbox'||el.tagName==='SELECT')el.dispatchEvent(new Event('input',{bubbles:true}));
+document.addEventListener('change',e=>{const el=e.target;
+  if(el.dataset.k==='stop'&&el.dataset.p){const y0=num(S.h.startYear)||NOW,v=num(el.value);if(!v||v<y0){S[el.dataset.p].stop=y0;el.value=y0;buildSal(el.dataset.p);const m=$('#stopMsg-'+el.dataset.p);m.textContent=`Moved to ${y0}: the last year working can't be before this year. Already retired? Set ${y0}'s months worked to 0.`;m.style.color='var(--warn)';sched()}}if(el.type==='checkbox'||el.tagName==='SELECT')el.dispatchEvent(new Event('input',{bubbles:true}));
   if(el.dataset.file&&el.files[0]){const id=el.dataset.file;el.files[0].text().then(t=>importText(id,t));el.value=''}});
 document.addEventListener('click',e=>{const id=e.target.dataset&&e.target.dataset.clr;if(id){for(const y in S[id].sal)delete S[id].sal[y].v;buildSal(id);sched()}});
 for(const dz of document.querySelectorAll('[data-drop]')){const id=dz.dataset.drop;dz.addEventListener('dragover',e=>{e.preventDefault();dz.classList.add('on')});dz.addEventListener('dragleave',()=>dz.classList.remove('on'));dz.addEventListener('drop',e=>{e.preventDefault();dz.classList.remove('on');const f=e.dataTransfer.files[0];if(f)f.text().then(t=>importText(id,t))})}
@@ -695,6 +696,7 @@ function render(){
   const sus=sustainable(C),firstY=Math.floor(R.first/12),atStop=out.find(r=>r.retM>0)||out[0];
   window.__sus=sus;{const ri=$('#resSpend'),rr=$('#resSpendR'),mx=Math.max(300000,Math.ceil(Math.max(sus,C.h.spend)*1.5/50000)*50000);rr.max=mx;if(document.activeElement!==ri)ri.value=C.h.spend;if(document.activeElement!==rr)rr.value=C.h.spend;$('#useMax').textContent=`Use the most that lasts (${k$(sus)})`}
   for(const[id,X]of[['a',A],['b',B]])for(const r of X.rows){const el=document.getElementById(`sv-${id}-${r.y}`);if(el){const F=(1+C.h.infl/100)**(r.y-C.h.startYear),sf=saveFor(C.h,X.p,r,F);el.textContent=k$((sf.emp+sf.match)/F)}}
+  for(const id of['a','b']){const el=document.querySelector(`#p${id} input[data-k=stop]`);if(el)el.min=C.h.startYear}
   /* checklist of what's entered */
   {const items=[];const add=(state,label,sec,pid)=>items.push({state,label,sec,pid});
    if(S.sample)add('todo','Sample numbers showing','save');
@@ -764,15 +766,15 @@ function renderSlow(){
   const C=clean(),base=calc(C),names=[C.a.name,C.b.name],two=base.two,ids=two?['a','b']:['a'];
   /* stop-year matrix */
   const offs=[-2,-1,0,1,2];let h;
-  if(!two){h=`<thead><tr><th>${esc(names[0])} stops at</th>${offs.map(o=>`<th>${C.a.stop+o-C.a.by} (${C.a.stop+o})</th>`).join('')}</tr></thead><tbody><tr><th>Sustainable /yr</th>${offs.map(o=>{const v=sustainable(C,{a:{stop:Math.max(C.h.startYear-1,C.a.stop+o)}});return `<td class="${!o?'cur':''} ${v<C.h.spend?'lo':''}">${k$(v)}</td>`}).join('')}</tr>`}
+  if(!two){h=`<thead><tr><th>${esc(names[0])} stops at</th>${offs.map(o=>`<th>${C.a.stop+o-C.a.by} (${C.a.stop+o})</th>`).join('')}</tr></thead><tbody><tr><th>Sustainable /yr</th>${offs.map(o=>{const v=sustainable(C,{a:{stop:Math.max(C.h.startYear,C.a.stop+o)}});return `<td class="${!o?'cur':''} ${v<C.h.spend?'lo':''}">${k$(v)}</td>`}).join('')}</tr>`}
   else{h=`<thead><tr><th>${esc(names[0])} ↓ / ${esc(names[1])} →</th>${offs.map(o=>`<th>${C.b.stop+o-C.b.by} (${C.b.stop+o})</th>`).join('')}</tr></thead><tbody>`;
-  for(const oa of offs){h+=`<tr><th>${C.a.stop+oa-C.a.by} (${C.a.stop+oa})</th>`;for(const ob of offs){const o={a:{stop:Math.max(C.h.startYear-1,C.a.stop+oa)},b:{stop:Math.max(C.h.startYear-1,C.b.stop+ob)}};const v=sustainable(C,o);h+=`<td class="${!oa&&!ob?'cur':''} ${v<C.h.spend?'lo':''}">${k$(v)}</td>`}h+='</tr>'}}
+  for(const oa of offs){h+=`<tr><th>${C.a.stop+oa-C.a.by} (${C.a.stop+oa})</th>`;for(const ob of offs){const o={a:{stop:Math.max(C.h.startYear,C.a.stop+oa)},b:{stop:Math.max(C.h.startYear,C.b.stop+ob)}};const v=sustainable(C,o);h+=`<td class="${!oa&&!ob?'cur':''} ${v<C.h.spend?'lo':''}">${k$(v)}</td>`}h+='</tr>'}}
   $('#mxStop').innerHTML=h+'</tbody>';
   /* salary impacts */
   const susB=sustainable(C),mon=(R,X)=>{const x=R[X],w=x.wr&&x.wr.m0?x.wr.m0/fy(R,x.wr.sy):0,s=x.ss.b0/fy(R,x.ss.cy)+(x.ss.sp0?x.ss.sp0/fy(R,Math.floor(x.ss.spAbs/12)):0);return{w,s}};
   const b0={A:mon(base,'A'),B:mon(base,'B')};let rows='';
   for(const[id,X]of[['a','A'],['b','B']].slice(0,ids.length)){const p=C[id];
-    const vs=[[`+$10,000 a year in pay`,{bump:10000}],[`−$10,000 a year in pay`,{bump:-10000}],[`Work one more year (to ${p.stop+1})`,{stop:p.stop+1}],[`Stop one year sooner (${p.stop-1})`,{stop:Math.max(C.h.startYear-1,p.stop-1)}]];
+    const vs=[[`+$10,000 a year in pay`,{bump:10000}],[`−$10,000 a year in pay`,{bump:-10000}],[`Work one more year (to ${p.stop+1})`,{stop:p.stop+1}],[`Stop one year sooner (${p.stop-1})`,{stop:Math.max(C.h.startYear,p.stop-1)}]];
     for(const[label,ov]of vs){const o={[id]:ov},R=calc(C,o),m={A:mon(R,'A'),B:mon(R,'B')},d=X==='A'?['A','B']:['B','A'];
       rows+=`<tr><td>${esc(p.name)}: ${label}</td><td>${C[id].wrsOn?sg(m[X].w-b0[X].w):'—'}</td><td>${sg(m.A.s-b0.A.s+(two?m.B.s-b0.B.s:0))}</td><td>${sg(endBal(R)-endBal(base),k$)}</td><td>${sg(sustainable(C,o)-susB,k$)}</td></tr>`}}
   $('#salImp').innerHTML=`<thead><tr><th>Change</th><th>Their WRS /mo</th><th>Household SS /mo</th><th>Retirement savings at end</th><th>Sustainable /yr</th></tr></thead><tbody>${rows}</tbody>`;

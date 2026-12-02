@@ -2,6 +2,11 @@
 
 What's changed in the WRS Retirement Calculator, newest first. ← [Back to the guide](guide.html)
 
+## 4.5 — December 1, 2026
+
+**Changed**
+- **Last year working can't be in the past:** it can no longer be set before the current year. An earlier year is moved to this year when you leave the field, with a note explaining why. Anyone already retired can use this year and set its months worked to 0. The "who stops when" grid and the "stop one year sooner" salary impact stop at this year too.
+
 ## 4.4 — December 1, 2026
 
 **Added**
