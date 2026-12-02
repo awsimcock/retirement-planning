@@ -153,8 +153,9 @@ check('Money purchase sample at 5% ($29,521 x age-55 factor)', +(29521 * E.lin(E
   check('All pre-tax savings at 20%: withdrawal grossed up to $62,500', solo(100), 62500, 0.01, 'pre-tax withdrawals are taxable');
   check('Half pre-tax at 20%: effective 10%, withdrawal $55,555.56', solo(50), 50000 / 0.9, 0.01, 'only the pre-tax share is taxed');
   // Couple: A already retired; B works all year on $100,000, saves 10% pre-tax, income tax 20%
-  const R = E.calc(base({ spend: 80000, tax: 15, incTax: 20, preTax: 100, bal: 5e5 }, { by: 1964, stop: 2025, ssA: 70, plan: 90 }, { by: 1970, stop: 2030, sal0: 100000, raise: 0, savePct: 10, ssA: 70, plan: 90 }));
-  check('Paycheck: $100k - FICA $7,650 - 20% x $90k - $10k saved = $64,350', R.out[0].netPay, 64350, 0.5, 'FICA 7.65% on full pay; income tax on pay minus pre-tax deferral');
+  // A works January 2026 then retires (so household spending starts in February); B works all year
+  const R = E.calc(base({ spend: 80000, tax: 15, incTax: 20, preTax: 100, bal: 5e5 }, { by: 1964, stop: 2026, sal0: 60000, sal: { 2026: { m: 1 } }, savePct: 0, ssA: 70, plan: 90 }, { by: 1970, stop: 2030, sal0: 100000, raise: 0, savePct: 10, ssA: 70, plan: 90 }));
+  check('Paycheck: ($100k - FICA $7,650 - 20% x $90k - $10k saved) x 11/12 = $58,987.50', R.out[0].netPay, 64350 * 11 / 12, 0.5, 'FICA 7.65% on full pay; income tax on pay minus pre-tax deferral');
 }
 // Contribution limits (IRS Notice 2026-66) and savings modes
 {
@@ -168,6 +169,16 @@ check('Money purchase sample at 5% ($29,521 x age-55 factor)', +(29521 * E.lin(E
   check('Max mode, two plans at 55', E.saveFor(h, { by: 1972, saveMode: 'max', save2: true }, r, 1).emp, 68000, 0, IRS27);
   check('Set amount: $15,000 today, 2 years of 2.4% inflation', E.saveFor(h, { by: 1972, saveMode: 'amt', saveAmt: 15000 }, r, 1.024 ** 2).emp, 15000 * 1.024 ** 2, 0.01, 'inflation-indexed');
   check('Percent mode with 5% match', (x => x.emp + x.match)(E.saveFor(h, { saveMode: 'pct', savePct: 10, matchPct: 5 }, r, 1)), 15000, 0.01, 'percent of pay');
+}
+// A spouse with no pay must not start retirement spending early (reported: adding a non-working spouse ran money out sooner)
+{
+  const mk = (two) => ({ h: { ...E.HD, startYear: 2026, two, spend: 80000, bal: 300000, othAmt: 0, contrib: 0, hair: false },
+    a: { ...E.PA, by: 1975, stop: 2036, sal0: 120000, sal: {}, hist: '2000, 60000', wrsOn: false, ssA: 67, plan: 92 },
+    b: { ...E.PB, by: 1975, stop: 2026, sal0: 0, sal: {}, hist: '', wrsOn: false, ssA: 67, plan: 80 } });
+  const solo = E.calc(mk(false)), duo = E.calc(mk(true));
+  check('Non-working spouse: retirement spending starts when the earner stops', duo.first, solo.first, 0, 'model rule');
+  check('Non-working spouse: no spending drawn before the earner stops', duo.out.filter(r => r.y <= 2036).reduce((s, r) => s + r.need, 0), 0, 0.5, 'model rule');
+  check('Non-working spouse: savings last at least as long as without them', (duo.dep ?? 9999) >= (solo.dep ?? 9999), true, 0, 'spousal SS only adds income');
 }
 // Option tables are monotonic (sanity on transcription)
 for (const k in E.OF) { let bad = 0; E.OF[k].forEach((row, j) => row.forEach((v, i) => { if (i && v > row[i - 1]) bad++; if (j && v < E.OF[k][j - 1][i]) bad++ })); check(`Option table ${k} monotonic`, bad, 0, 0, ET4107); }

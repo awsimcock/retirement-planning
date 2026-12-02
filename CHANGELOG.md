@@ -2,6 +2,12 @@
 
 What's changed in the WRS Retirement Calculator, newest first. ← [Back to the guide](guide.html)
 
+## 4.6 — December 1, 2026
+
+**Fixed**
+- **A spouse with no pay no longer starts retirement spending early.** Spending used to start when the first person stopped working, so a non-working spouse (for example, one whose last working year was entered as long ago) started full retirement spending right away, drawing on savings while the other person was still working. That made adding them look worse than leaving them out. Spending now starts when the first person who has pay in the plan stops working.
+- **Tests:** three new checks for this case, now 199 in all.
+
 ## 4.5 — December 1, 2026
 
 **Changed**

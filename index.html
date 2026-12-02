@@ -153,7 +153,7 @@ footer{color:var(--mute);font-size:14px}footer ul{padding-left:20px;margin:0 0 8
 <label class="twoOnly"><span>Share of pre-tax savings in the first person’s name (%)</span><input type="number" data-k="ownA"></label>
 <label><span>Income tax on pay, federal + state (%)</span><input type="number" step="0.5" data-k="incTax"><small class="sug">FICA (7.65%) is added automatically. Saved % of pay is treated as pre-tax, in proportion to the pre-tax share.</small></label>
 </div>
-<p class="hint">Spending starts when the first person stops working. With two people, a paycheck from whoever is still working counts toward it, after tax, after that person's saved %, and after the extra yearly retirement savings (capped at their take-home pay).</p>
+<p class="hint">Spending starts when the first person with a paycheck stops working; someone with no pay in the plan doesn't start it. With two people, a paycheck from whoever is still working counts toward it, after tax, after that person's saved %, and after the extra yearly retirement savings (capped at their take-home pay).</p>
 <h3>Other income</h3>
 <div class="row three">
 <label><span>$/yr, today's $</span><input type="number" data-k="othAmt"></label>
@@ -248,7 +248,7 @@ footer{color:var(--mute);font-size:14px}footer ul{padding-left:20px;margin:0 0 8
 <li>Taxes: one flat rate for pensions, Social Security and the pre-tax share of withdrawals. Roth and taxable money comes out tax-free, and the pre-tax share stays at the percentage you enter. Paychecks pay FICA (6.2% up to the taxable maximum plus 1.45%) and your income tax rate on pay minus pre-tax deferrals, with saved % counted as pre-tax in proportion to the pre-tax share. There are no brackets, no Social Security taxability formula, no Wisconsin exemptions, no required minimum distributions and no Roth versus pre-tax split. Medicare premiums aren't included.</li>
 <li>Required minimum distributions: the pre-tax share of retirement savings follows the IRS Uniform Lifetime Table. They start at 73 for people born 1951–1959 and at 75 for people born in 1960 or later, under SECURE 2.0. Each person's share is used while both of you are alive, and the survivor takes over the whole account. A distribution beyond what you need is taxed, and the rest is reinvested. Not modeled: the still-working exception for a current employer's plan, the April 1 first-year deadline, the joint table for a spouse more than 10 years younger, and qualified charitable distributions.</li>
 <li>Retirement savings: saved % of pay and extra yearly retirement savings add together. Once one person has retired, both come out of the working person's take-home pay, and the extra amount is capped at that pay.</li>
-<li>Household: each person lives through December 31 of their plan-to year. Spending is constant in today's dollars and drops to the percentage you set after the first death. Cash flows are annual and land mid-year.</li>
+<li>Household: retirement spending starts when the first person with pay in the plan stops working; before that, paychecks are assumed to cover living costs. Each person lives through December 31 of their plan-to year. Spending is constant in today's dollars and drops to the percentage you set after the first death. Cash flows are annual and land mid-year.</li>
 </ul>
 <p>Confirm with ETF's and SSA's own estimates before deciding. <a href="https://etf.wi.gov/publications/et4107">ETF ET-4107</a> · <a href="https://etf.wi.gov/publications/et4117">ETF ET-4117 (annuity options)</a> · <a href="https://www.ssa.gov/myaccount/">my Social Security</a> · <a href="https://www.ssa.gov/oact/cola/AWI.html">SSA wage index</a></p>
 </footer>
@@ -407,7 +407,8 @@ function calc(S,o={}){
   const A=person(h,{...S.a,...(o.a||{})},CP),B=person(h,{...S.b,...(o.b||{})},CP);A.h=h;B.h=h;
   link(A,B,two);if(two)link(B,A,two);
   const P=two?[A,B]:[A];
-  const first=Math.min(...P.map(X=>X.termAbs)),endY=Math.max(...P.map(X=>X.deathY)),spend=o.spend??h.spend,t=clamp(h.tax/100,0,.9),it=clamp((h.incTax??Math.max(0,(h.wageTax??28)-7.65))/100,0,.9),pre=clamp((h.preTax??100)/100,0,1),tw=t*pre; /* withdrawals: only the pre-tax share is taxed */
+  /* retirement spending starts when the first person WITH PAY in the plan stops; someone with no paycheck doesn't start it */
+  const payers=P.filter(X=>X.rows.some(r=>r.sal>0&&r.m>0)),first=payers.length?Math.min(...payers.map(X=>X.termAbs)):Y0*12,endY=Math.max(...P.map(X=>X.deathY)),spend=o.spend??h.spend,t=clamp(h.tax/100,0,.9),it=clamp((h.incTax??Math.max(0,(h.wageTax??28)-7.65))/100,0,.9),pre=clamp((h.preTax??100)/100,0,1),tw=t*pre; /* withdrawals: only the pre-tax share is taxed */
   let bal=+h.bal||0,dep=null,othF=null;const out=[];
   for(let y=Y0;y<=endY;y++){
     const F=(1+i)**(y-Y0),alA=y<=A.deathY,alB=two&&y<=B.deathY;
