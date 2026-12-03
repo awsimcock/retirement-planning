@@ -2,6 +2,12 @@
 
 What's changed in the WRS Retirement Calculator, newest first. ← [Back to the guide](guide.html)
 
+## 4.8 — December 3, 2026
+
+**Changed**
+- **Before or after tax, labeled.** Each person's "pension + SS" tile now says it's before tax and adds an after-tax amount at your retirement tax rate. The savings tile and the salary impacts note say "before tax" too.
+- **Today's dollars vs. nominal.** A note under the tiles explains that ETF's estimates and calculators show nominal dollars (the actual check amount when it starts), while this calculator shows today's dollars after inflation. It lists each person's nominal starting WRS and Social Security amounts for comparison. The note is also in the PDF report.
+
 ## 4.7 — December 1, 2026
 
 **Added**

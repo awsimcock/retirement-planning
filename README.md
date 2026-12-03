@@ -47,6 +47,10 @@ At the top of the results tab, **"Try a different spending level"** lets you typ
 
 Below it, **"Spend less later"** lets you plan to spend less as you get older and travel less. Tick a step, pick the year it starts (each person's age that year is shown next to it), and set the share of your starting spending to keep, for example 80% from age 75 and 65% from age 85. When you tick a step with no year, it fills in 10 or 20 years after the first person stops working. The latest step that has started applies, and it combines with the "after one of you dies" share. "Use the most that lasts" then finds the highest *starting* spending that still lasts with those cuts, so planning to slow down later lets you spend more in the early years. The steps show in the summary and the PDF report.
 
+Each person's tile shows their pension and Social Security per month **before tax**, with an after-tax amount underneath at your retirement tax rate. Every label says whether an amount is before or after tax: the income chart, spending and "most that lasts" are after tax, while the tiles, the salary impacts table and the year-by-year table (except the paycheck column) are before tax.
+
+**Today's dollars vs. ETF's numbers.** ETF's benefit estimates and calculators show *nominal* dollars, the actual amount on the check in the year it starts. This calculator divides every future amount by inflation to show it in today's buying power, so the same pension looks smaller here. The note under the tiles lists each person's nominal starting WRS and Social Security amounts so you can compare them with an ETF estimate, and the WRS formula and Social Security tables show both. SSA's own statement estimates are already roughly in today's dollars.
+
 Start with the "Your spending" tile: **Lasts ✓** means your entered spending holds up through the last plan-to age, and it shows how much retirement savings would be left. The summary also gives the most you could spend while still lasting, which spends retirement savings down to zero by then.
 
 ## WRS payout options and additional contributions

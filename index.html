@@ -194,6 +194,7 @@ footer{color:var(--mute);font-size:14px}footer ul{padding-left:20px;margin:0 0 8
 <p class="summary" id="summary"></p>
 <div class="tl" id="tl"></div>
 <div class="kpis" id="kpis"></div>
+<p class="note" id="kpiNote" style="margin:-4px 0 14px"></p>
 <h2>Household income after tax, today's dollars</h2>
 <div class="legend" id="leg"></div>
 <label class="chk" style="min-height:36px;font-size:14px"><input type="checkbox" id="showRmd"> Show required minimum distributions (after tax)</label><p class="hint" id="rmdNote" hidden style="margin:0 0 6px">The yellow line is each year’s required minimum distribution after tax. Where it’s above the purple “From retirement savings” bar, you have to withdraw more than you need. The extra is taxed, and the rest goes back into retirement savings.</p>
@@ -204,7 +205,7 @@ footer{color:var(--mute);font-size:14px}footer ul{padding-left:20px;margin:0 0 8
 </div>
 <div class="stackp">
 <div class="panel"><h2>Who stops when: spending you can sustain</h2><div class="scroll"><table class="mx" id="mxStop"></table></div><p class="note">After-tax $/yr you could spend in today's dollars, keeping retirement savings above zero to the last plan-to age. Each cell moves the two last-work years; WRS and SS start ages stay as entered unless a pension would start before that person stops. Outlined cell = your current plan.</p></div>
-<div class="panel"><h2>Salary impacts</h2><div class="scroll"><table id="salImp"></table></div><p class="note">Change from your current plan. Pension and SS are monthly in today's dollars when each starts; sustainable spending is household, after tax.</p></div>
+<div class="panel"><h2>Salary impacts</h2><div class="scroll"><table id="salImp"></table></div><p class="note">Change from your current plan. Pension and SS are monthly, before tax, in today's dollars when each starts; sustainable spending is household, after tax.</p></div>
 <div class="panel" id="optP"><h2>WRS payment options</h2><div id="optT"></div><p class="note">ETF option factors (ET-4107) by the member's and spouse's ages when the annuity starts. A 75% or 100% option pops back up to the life amount if the spouse dies within 5 years. 60/180-payment options continue to the spouse only for the rest of the guarantee.</p></div>
 <div class="panel"><h2>Social Security claim ages: retirement savings left at the end</h2><div class="scroll"><table class="mx" id="mxClaim"></table></div><p class="note">Today's dollars at the last plan-to age. Spousal and survivor benefits included, so the higher earner waiting often helps the survivor.</p></div>
 <div class="two"><div class="panel"><h2>WRS formula</h2><table class="calc" id="wrsT"></table></div><div class="panel"><h2>Social Security</h2><table class="calc" id="ssT"></table></div></div>
@@ -629,6 +630,7 @@ async function makeReport(){
   for(const el of document.querySelectorAll('#tl > span'))if(!el.querySelector('.sample'))para(el.textContent,9,[30,30,30]);
   h2('Headline results');
   kv([...document.querySelectorAll('#kpis .kpi')].map(k=>[k.querySelector('b').textContent,k.querySelector('.kv').textContent+' - '+k.querySelector('small').textContent]),['Result','Value']);
+  para($('#kpiNote').textContent);
   for(const[id,title,leg]of[['#f1',"Household income after tax, today's dollars",true],['#f2',"Retirement savings balance, today's dollars",false]]){
     const im=await svgPng(document.querySelector(id+' svg'),light),w=CW,hh=w*im.H/im.W;need(hh+40);h2(title);
     if(leg){doc.setFontSize(8);doc.setFont('helvetica','normal');let x=M;const L=[['wa',`${names[0]} WRS`],['wb',`${names[1]||''} WRS`],['sa',`${names[0]} SS`],['sb',`${names[1]||''} SS`],['pay','Paycheck'],['wd','From retirement savings'],['oth','Other']].filter(l=>two||!['wb','sb'].includes(l[0]));
@@ -750,9 +752,11 @@ function render(){
   $('#peek').innerHTML=`<span>Your spending, <b>${k$(C.h.spend)}/yr</b> after tax: ${R.dep===null?`<b style="color:var(--acc)">lasts</b> through ${out[out.length-1].y}, ${k$(endBal(R))} left`:`<b style="color:var(--warn)">runs out in ${R.dep}</b>`} <span class="note">(today's $)</span></span><button type="button" class="ghost" id="peekGo">See results →</button>`;
   const inc=X=>{const w=X.wr&&X.wr.m0?X.wr.m0/fy(R,X.wr.sy):0,s=X.ss.b0/fy(R,X.ss.cy),sp=X.ss.sp0?X.ss.sp0/fy(R,Math.floor(X.ss.spAbs/12)):0;return{w,s:s+sp,t:w+s+sp}};
   const ia=inc(A),ib=inc(B);
-  $('#kpis').className='kpis'+(two?'':' k3');$('#kpis').innerHTML=[[A,ia,'var(--wa)'],[B,ib,'var(--wb)']].slice(0,PP.length).map(([X,v,c])=>`<div class="kpi" style="--c:${c}"><b>${esc(X.p.name)}: pension + SS</b><div class="kv">${d0(v.t)}<span class="u">/mo</span></div><small>${k$(v.t*12)}/yr · ${X.wr?`WRS ${d0(v.w)} · `:''}SS ${d0(v.s)} /mo, today's $</small></div>`).join('')+
-   `<div class="kpi" style="--c:var(--wd)"><b>Retirement savings when the first of you stops</b><div class="kv">${k$(atStop.bal/atStop.F)}</div><small>in ${atStop.y}, today's $</small></div>`+
+  $('#kpis').className='kpis'+(two?'':' k3');$('#kpis').innerHTML=[[A,ia,'var(--wa)'],[B,ib,'var(--wb)']].slice(0,PP.length).map(([X,v,c])=>`<div class="kpi" style="--c:${c}"><b>${esc(X.p.name)}: pension + SS, before tax</b><div class="kv">${d0(v.t)}<span class="u">/mo</span></div><small>About ${d0(v.t*(1-R.t))}/mo after tax (${+(R.t*100).toFixed(1)}%) · ${X.wr?`WRS ${d0(v.w)} · `:''}SS ${d0(v.s)}/mo before tax · today's $</small></div>`).join('')+
+   `<div class="kpi" style="--c:var(--wd)"><b>Retirement savings when the first of you stops${C.h.preTax<100?'':', before tax'}</b><div class="kv">${k$(atStop.bal/atStop.F)}</div><small>in ${atStop.y}, today's $</small></div>`+
    `<div class="kpi" style="--c:${R.dep===null?'var(--acc)':'var(--bad)'}"><b>Your spending: ${k$(C.h.spend)}/yr after tax</b><div class="kv">${R.dep===null?'Lasts ✓':'Runs out'}</div><small>${R.dep===null?`through ${out[out.length-1].y} · ${k$(endBal(R))} left, today's $`:`in ${R.dep} · max that lasts: ${k$(sus)}/yr`}</small></div>`;
+  {const nom=PP.map(X=>{const w=X.wr,s=X.ss,b=[];if(w&&w.vested&&w.m0)b.push(`WRS ${d0(w.m0)}/mo from ${w.sy}`);if(s.b0)b.push(`SS ${d0(s.b0)}/mo from ${s.cy}`);return b.length?(PP.length>1?esc(X.p.name)+': ':'')+b.join(', '):''}).filter(Boolean).join('; ');
+   $('#kpiNote').innerHTML=`<b>Today's dollars, not nominal.</b> ETF's benefit estimates and calculators show nominal dollars, the actual amount on the check in the year it starts. (SSA's statement estimates are already roughly in today's dollars.) Here every future amount is divided by ${C.h.infl}% yearly inflation back to today's buying power, so it looks smaller. Nominal, before tax: ${nom||'none yet'}. The WRS formula and Social Security tables below show both.`}
   $('#leg').innerHTML=[['wa',`${names[0]} WRS`],['wb',`${names[1]} WRS`],['sa',`${names[0]} SS`],['sb',`${names[1]} SS`],['pay','Paycheck'],['wd','From retirement savings'],['oth','Other']].filter(x=>two||!['wb','sb'].includes(x[0])).map(([c,t])=>`<span><i style="background:var(--${c})"></i>${esc(t)}</span>`).join('')+'<span><i class="ln"></i>Spending, after tax</span>'+(S.showRmd?'<span><i style="background:var(--warn);height:3px;border-radius:2px;vertical-align:3px"></i>RMD, after tax</span>':'');
   c1({rows:out.filter(r=>r.retM>0),t:R.t,names:names.map(esc),two,showRmd:!!S.showRmd});$('#showRmd').checked=!!S.showRmd;$('#rmdNote').hidden=!S.showRmd;c2({rows:out,t:R.t,names,two});
   for(const X of PP){const w=X.wr,n=X.p.name;
