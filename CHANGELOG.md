@@ -2,6 +2,11 @@
 
 What's changed in the WRS Retirement Calculator, newest first. ← [Back to the guide](guide.html)
 
+## 4.8.1 — December 4, 2026
+
+**Docs**
+- **Tests written as Gherkin.** `tests/validation.feature` documents all 205 validation checks in Cucumber's Given / When / Then format, grouped by rule, with the expected values and their ETF, SSA and IRS sources.
+
 ## 4.8 — December 3, 2026
 
 **Changed**

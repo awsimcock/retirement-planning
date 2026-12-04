@@ -1,0 +1,470 @@
+# language: en
+# Validation tests for the WRS Retirement Calculator, written as Gherkin.
+#
+# This file documents every check in tests/validate.mjs (205 in all) in plain
+# language: what is set up, what is calculated, and the published number it must
+# match. tests/validate.mjs is the runner; this file is the readable spec. When a
+# check is added or changed there, update the matching scenario here.
+#
+# Sources:
+#   SSA wage index ............ ssa.gov/oact/cola/AWI.html
+#   SSA bend points ........... ssa.gov/oact/cola/bendpoints.html
+#   SSA 2027 fact sheet ....... ssa.gov/cola/factsheets/2027.html
+#   SSA max-earner example .... ssa.gov/oact/cola/examplemax.html
+#   SSA age reduction ......... ssa.gov/benefits/retirement/planner/agereduction.html
+#   SSA survivor chart ........ ssa.gov/benefits/survivors/survivorchartred.html, 20 CFR 404.409
+#   ETF ET-4107 ............... Calculating Your Retirement Benefit (factors, charts, samples)
+#   ETF ET-8901 ............... WRS member handbook (caps, protective rules, vesting, minimum age)
+#   IRS ....................... Uniform Lifetime Table; SECURE 2.0; Notice 2026-66 (IR-2026-136)
+
+Feature: Retirement calculator matches published WRS, Social Security and IRS rules
+  As someone planning retirement
+  I want the calculator's numbers to match ETF, SSA and IRS published examples
+  So that I can trust its projections
+
+  Background:
+    Given the calculation engine loaded from index.html
+    And Social Security cost-of-living adjustments projected at 2.5% a year
+    And the plan starts in 2026 unless a scenario says otherwise
+
+  # ---------------------------------------------------------------- Social Security
+  Rule: Social Security figures match SSA's published values
+
+    Scenario Outline: Average wage index for <year>
+      When I look up the average wage index for <year>
+      Then it is <awi> within 0.001
+      Examples:
+        | year | awi      |
+        | 2015 | 48098.63 |
+        | 2020 | 55628.60 |
+        | 2023 | 66621.80 |
+        | 2024 | 69846.57 |
+        | 2025 | 72800.33 |
+
+    Scenario Outline: Taxable maximum and earnings per credit for <year>
+      When I calculate the figures for <year> with 3.5% wage growth after published years
+      Then the taxable maximum is <taxmax>
+      And the earnings needed for one credit are <credit>
+      Examples:
+        | year | taxmax | credit |
+        | 2026 | 184500 | 1890   |
+        | 2027 | 192300 | 1970   |
+
+    Scenario: 2027 taxable maximum from the statutory formula
+      When I compute round(60600 x AWI 2025 / AWI 1992 / 300) x 300
+      Then the result is 192300
+
+    Scenario: COLA payable for December 2026
+      Then the cost-of-living adjustment for 2026 is 3.6%
+
+    Scenario Outline: PIA bend points for someone born in <born> (eligible <elig>)
+      Given a person born in June <born> with no WRS
+      When I compute their Social Security
+      Then the first bend point is $<b1>
+      And the second bend point is $<b2>
+      Examples:
+        | born | elig | b1   | b2   |
+        | 1963 | 2025 | 1226 | 7391 |
+        | 1964 | 2026 | 1286 | 7749 |
+        | 1965 | 2027 | 1340 | 8077 |
+
+    Scenario Outline: Full retirement age for someone born in <born>
+      Then full retirement age is <months> months (<age>)
+      Examples:
+        | born | months | age              |
+        | 1943 | 792    | 66               |
+        | 1954 | 792    | 66               |
+        | 1955 | 794    | 66 and 2 months  |
+        | 1956 | 796    | 66 and 4 months  |
+        | 1957 | 798    | 66 and 6 months  |
+        | 1958 | 800    | 66 and 8 months  |
+        | 1959 | 802    | 66 and 10 months |
+        | 1960 | 804    | 67               |
+        | 1975 | 804    | 67               |
+
+    Scenario Outline: Survivor full retirement age for someone born in <born>
+      Then survivor full retirement age is <months> months (<age>)
+      Examples:
+        | born | months | age              |
+        | 1945 | 792    | 66               |
+        | 1956 | 792    | 66               |
+        | 1957 | 794    | 66 and 2 months  |
+        | 1958 | 796    | 66 and 4 months  |
+        | 1959 | 798    | 66 and 6 months  |
+        | 1960 | 800    | 66 and 8 months  |
+        | 1961 | 802    | 66 and 10 months |
+        | 1962 | 804    | 67               |
+        | 1970 | 804    | 67               |
+
+  Rule: A maximum earner's benefit matches SSA's worked example to the dollar
+
+    # SSA's "62" column is someone born in January who becomes eligible that
+    # year and starts at exact age 62 and 1 month.
+    Scenario Outline: Maximum earner retiring in January <year> at <age>
+      Given a person born in January <year> minus <age>
+      And earnings at the taxable maximum every year from age 22 until <year>
+      And no WRS
+      When they start Social Security in January <year> at <age>
+      Then their AIME is $<aime>
+      And their initial monthly benefit is $<benefit>
+      Examples:
+        | year | age | aime  | benefit |
+        | 2025 | 62  | 13689 | 2831    |
+        | 2025 | 65  | 11621 | 3374    |
+        | 2025 | 66  | 11351 | 3795    |
+        | 2025 | 67  | 11017 | 4043    |
+        | 2025 | 70  | 10367 | 5108    |
+        | 2026 | 62  | 14358 | 2969    |
+        | 2026 | 65  | 12602 | 3467    |
+        | 2026 | 66  | 11724 | 3752    |
+        | 2026 | 67  | 11463 | 4207    |
+        | 2026 | 70  | 10593 | 5181    |
+        | 2027 | 62  | 14966 | 3094    |
+        | 2027 | 65  | 13279 | 3666    |
+        | 2027 | 66  | 12698 | 3883    |
+        | 2027 | 67  | 11848 | 4188    |
+        | 2027 | 70  | 11004 | 5358    |
+
+  Rule: Claiming early or late changes the benefit by SSA's published factors
+
+    Scenario Outline: Worker claim factor
+      Given a worker born in <born> (full retirement age <fra>)
+      When they claim at <claim>
+      Then their benefit is <factor> of their PIA
+      Examples:
+        | born | fra       | claim                                   | factor                              |
+        | 1966 | 67        | 62, born on the 2nd (62 all month)      | 70%                                 |
+        | 1966 | 67        | 62 and 1 month (59 months early)        | 1 - (36 x 5/900 + 23 x 5/1200)      |
+        | 1966 | 67        | 70                                      | 124%                                |
+        | 1957 | 66 and 6m | 70                                      | 128%                                |
+
+    Scenario: Spouse with no earnings claims at 62
+      Given a worker born June 1960 with 35 years at $60,000 who claims at 67
+      And a spouse born January 2 1966 with no earnings record
+      When the spouse claims a spousal benefit at 62, 60 months early, after the worker has filed
+      Then the spousal benefit is 32.5% of the worker's PIA, within 0.2 percentage points
+
+    Scenario: Survivor at survivor full retirement age
+      Given a worker born June 1960 with 35 years at $60,000 who claimed at 67 and died at 75
+      And a survivor born January 2 1966 with no record who claims at survivor FRA (67)
+      When I look at 2040
+      Then the survivor benefit equals 100% of what the worker was receiving, within $0.50
+
+    Scenario: Survivor floor when the worker claimed early
+      Given the same worker claimed at 62 and 1 month instead
+      When the survivor claims at survivor FRA in 2040
+      Then the survivor benefit is 82.5% of the worker's PIA, within 0.05 percentage points
+
+    Scenario: Survivor claims at 62
+      Given the worker claimed at 67 and died in 2027
+      And the survivor turns 62 in January 2028 and starts then
+      When I look at 2030
+      Then the survivor gets $796 per $1,000 of the worker's benefit (79.6%), within 0.06 percentage points
+
+  # ---------------------------------------------------------------- WRS
+  Rule: The WRS formula matches ETF's ET-4107 sample
+
+    Background:
+      Given a General member born January 1967, first hired 1990
+      And 5 years of service before 2000 and 20 years after
+      And highest earnings years of $30,000, $30,000 and $30,000
+      And the annuity set to start at exactly age 59
+
+    Scenario: Final average earnings
+      Then final average monthly earnings are $2,500
+
+    Scenario: Age reduction for age 59 with 25 years
+      Then the age reduction factor is 0.952
+
+    Scenario: Life-only formula benefit
+      Then the life-only formula benefit is $971.64 a month
+
+    Scenario: Joint and survivor 100% factor
+      When the member is 59 and the survivor is 53
+      Then the J&S 100% option factor is 0.871
+
+    Scenario: Joint and survivor 100% amount
+      When I apply that factor to ET-4107's $1,028.74
+      Then the J&S 100% amount is $896.03
+
+  Rule: The age reduction factor matches every printed cell of ET-4107's General chart
+
+    # 77 checks: ages 55-65 for 5, 10, 15, 20, 25, 29 and 30 years of service.
+    # Factor before 57: 0.4% per month early. From 57 to 65: (0.004 - 0.004/360 x
+    # service months) per month early. Results are rounded to 3 places and must
+    # match within 0.0011.
+    Scenario Outline: Age <age> with <years> years of General service
+      Given a General member who is exactly <age> when the annuity starts
+      And <years> years of service, all after 2000
+      Then the age reduction factor is <factor>
+      Examples:
+        | years | age | factor |
+        | 5     | 55  | 0.584  |
+        | 5     | 56  | 0.632  |
+        | 5     | 57  | 0.680  |
+        | 5     | 58  | 0.720  |
+        | 5     | 59  | 0.760  |
+        | 5     | 60  | 0.800  |
+        | 5     | 61  | 0.840  |
+        | 5     | 62  | 0.880  |
+        | 5     | 63  | 0.920  |
+        | 5     | 64  | 0.960  |
+        | 5     | 65  | 1.000  |
+        | 10    | 55  | 0.648  |
+        | 10    | 56  | 0.696  |
+        | 10    | 57  | 0.744  |
+        | 10    | 58  | 0.776  |
+        | 10    | 59  | 0.808  |
+        | 10    | 60  | 0.840  |
+        | 10    | 61  | 0.872  |
+        | 10    | 62  | 0.904  |
+        | 10    | 63  | 0.936  |
+        | 10    | 64  | 0.968  |
+        | 10    | 65  | 1.000  |
+        | 15    | 55  | 0.712  |
+        | 15    | 56  | 0.760  |
+        | 15    | 57  | 0.808  |
+        | 15    | 58  | 0.832  |
+        | 15    | 59  | 0.856  |
+        | 15    | 60  | 0.880  |
+        | 15    | 61  | 0.904  |
+        | 15    | 62  | 0.928  |
+        | 15    | 63  | 0.952  |
+        | 15    | 64  | 0.976  |
+        | 15    | 65  | 1.000  |
+        | 20    | 55  | 0.776  |
+        | 20    | 56  | 0.824  |
+        | 20    | 57  | 0.872  |
+        | 20    | 58  | 0.888  |
+        | 20    | 59  | 0.904  |
+        | 20    | 60  | 0.920  |
+        | 20    | 61  | 0.936  |
+        | 20    | 62  | 0.952  |
+        | 20    | 63  | 0.968  |
+        | 20    | 64  | 0.984  |
+        | 20    | 65  | 1.000  |
+        | 25    | 55  | 0.840  |
+        | 25    | 56  | 0.888  |
+        | 25    | 57  | 0.936  |
+        | 25    | 58  | 0.944  |
+        | 25    | 59  | 0.952  |
+        | 25    | 60  | 0.960  |
+        | 25    | 61  | 0.968  |
+        | 25    | 62  | 0.976  |
+        | 25    | 63  | 0.984  |
+        | 25    | 64  | 0.992  |
+        | 25    | 65  | 1.000  |
+        | 29    | 55  | 0.891  |
+        | 29    | 56  | 0.939  |
+        | 29    | 57  | 0.987  |
+        | 29    | 58  | 0.989  |
+        | 29    | 59  | 0.990  |
+        | 29    | 60  | 0.992  |
+        | 29    | 61  | 0.994  |
+        | 29    | 62  | 0.995  |
+        | 29    | 63  | 0.997  |
+        | 29    | 64  | 0.998  |
+        | 29    | 65  | 1.000  |
+        | 30    | 55  | 0.904  |
+        | 30    | 56  | 0.952  |
+        | 30    | 57  | 1.000  |
+        | 30    | 58  | 1.000  |
+        | 30    | 59  | 1.000  |
+        | 30    | 60  | 1.000  |
+        | 30    | 61  | 1.000  |
+        | 30    | 62  | 1.000  |
+        | 30    | 63  | 1.000  |
+        | 30    | 64  | 1.000  |
+        | 30    | 65  | 1.000  |
+
+  Rule: Money purchase uses ET-4107's factors
+
+    Scenario: Money purchase factor at 55
+      Then the money purchase factor for age 55 is 0.00538
+
+    Scenario: Money purchase sample
+      Given $10,600 at age 34 grown at 5% to $29,521 at age 55
+      When I apply the age-55 factor
+      Then the monthly money purchase benefit is $158.82
+
+  Rule: Formula caps and protective rules follow the WRS handbook
+
+    Scenario: General formula cap
+      Given a General member with 45 years (15 before 2000, 30 after) starting at 65
+      Then the unreduced formula benefit is 70% of final average earnings
+
+    Scenario: Protective reduction before 54
+      Given a protective member hired 2000 with 20 years starting at 52
+      Then the age reduction factor is 1 - 0.004 x 24 = 0.904
+
+    Scenario: Protective multiplier
+      Given the same protective member
+      Then the formula multiplier totals 40% (2.0% x 20 years)
+
+  Rule: Vesting follows the July 1, 2011 rule
+
+    Scenario Outline: Hired <hire> with <years> years of service
+      Then the member <vested>
+      Examples:
+        | hire | years | vested         |
+        | 2015 | 4     | is not vested  |
+        | 2015 | 5     | is vested      |
+        | 2005 | 2     | is vested      |
+
+  Rule: Additional contributions can be paid as an annuity certain at 5%
+
+    Scenario: 120-month annuity certain on $100,000
+      Given $100,000 in additional contributions and no inflation
+      When it is paid as a 120-month annuity certain at ETF's 5% assumed rate
+      Then the monthly payment is $1,060.66
+
+  Rule: The WRS annuity starts right after the last month worked, but not before the minimum age
+
+    Scenario Outline: <case>
+      Given a General member born March <born> with 20 years of service
+      And their last year working is <stop> with <months> months worked
+      And "Right after the last year working" is ticked
+      Then the annuity starts <starts>
+      Examples:
+        | case                         | born | stop | months | starts                    |
+        | Last worked June 2030        | 1968 | 2030 | 6      | July 2030                 |
+        | Worked all of the final year | 1968 | 2030 | 12     | January 2031              |
+        | Stops at 53                  | 1977 | 2030 | 12     | at the minimum age of 55  |
+
+  # ---------------------------------------------------------------- IRS
+  Rule: Required minimum distributions follow the IRS Uniform Lifetime Table and SECURE 2.0
+
+    Scenario Outline: Uniform Lifetime Table divisor at <age>
+      Then the divisor is <divisor>
+      Examples:
+        | age | divisor |
+        | 72  | 27.4    |
+        | 73  | 26.5    |
+        | 75  | 24.6    |
+        | 80  | 20.2    |
+        | 85  | 16.0    |
+        | 90  | 12.2    |
+        | 95  | 8.9     |
+        | 100 | 6.4     |
+        | 105 | 4.6     |
+
+    Scenario Outline: RMD start age for someone born in <born>
+      Then required minimum distributions start at <age>
+      Examples:
+        | born | age |
+        | 1950 | 72  |
+        | 1955 | 73  |
+        | 1960 | 75  |
+
+    Scenario: RMD amount
+      Given $100,000 in pre-tax savings at age 73
+      Then the required minimum distribution is $3,773.58
+
+  Rule: Taxes apply only to pre-tax money
+
+    Background:
+      Given no inflation, no investment returns and no WRS
+      And one retired person born 1966 who claims Social Security at 70
+      And $1,000,000 in retirement savings and $50,000 a year spending after tax
+      And a 20% tax rate in retirement
+
+    Scenario Outline: Withdrawal needed in the first year with <pretax>% pre-tax savings
+      Then the first-year withdrawal is <withdrawal>
+      Examples:
+        | pretax | withdrawal                         |
+        | 0      | $50,000 (Roth, no tax)             |
+        | 100    | $62,500 (grossed up for 20%)       |
+        | 50     | $55,555.56 (effective rate 10%)    |
+
+  Rule: Paychecks reflect FICA, income tax and pre-tax savings
+
+    Scenario: Take-home pay for the spouse still working
+      Given one person works January 2026 and then retires, so spending starts in February
+      And the other works all year on $100,000 with no raise and saves 10% pre-tax
+      And a 20% income tax rate on pay
+      When I calculate 2026
+      Then the counted paycheck is ($100,000 - FICA $7,650 - 20% x $90,000 - $10,000 saved) x 11/12
+      And that is $58,987.50, within $0.50
+
+  Rule: Contribution limits follow IRS Notice 2026-66
+
+    Scenario Outline: Deferral limit in <year> at age <age>
+      Then the 401(k)/403(b)/457 limit is $<limit>
+      Examples:
+        | year | age | limit  | note                       |
+        | 2027 | 45  | 25500  | under 50                   |
+        | 2027 | 55  | 34000  | catch-up $8,500            |
+        | 2027 | 61  | 37250  | age 60-63 catch-up $11,750 |
+        | 2027 | 64  | 34000  | back to $8,500 catch-up    |
+        | 2026 | 61  | 35750  | age 60-63 in 2026          |
+
+    Scenario: IRS maximum in two plans at 55
+      Given a person born 1972 earning $100,000 in 2027
+      And saving the IRS maximum with "Max two plans" ticked
+      Then they save $68,000 that year
+
+    Scenario: Set amount rises with inflation
+      Given a person saving a set $15,000 a year in today's dollars
+      And 2 years of 2.4% inflation
+      Then they save $15,000 x 1.024^2 that year
+
+    Scenario: Percent of pay plus employer match
+      Given a person earning $100,000 who saves 10% with a 5% match
+      Then the total saved is $15,000
+
+  # ---------------------------------------------------------------- household model
+  Rule: A spouse with no pay does not start retirement spending early
+
+    Background:
+      Given one person born 1975 earning $120,000 who works through 2036
+      And a spouse born 1975 with no pay whose last working year is 2026
+      And $300,000 in savings and $80,000 a year spending
+
+    Scenario: Spending starts when the earner stops
+      Then household spending starts at the same month as without the spouse
+
+    Scenario: Nothing is drawn while the earner works
+      Then total spending drawn from 2026 through 2036 is $0
+
+    Scenario: Adding the spouse never makes money run out sooner
+      Then savings last at least as long as without the spouse
+
+  Rule: Spending can step down later in retirement
+
+    Background:
+      Given step 1 on from 2045 at 80% and step 2 on from 2055 at 60%
+
+    Scenario Outline: Spending multiplier in <year>
+      Then spending is <pct> of the starting amount
+      Examples:
+        | year | pct  |
+        | 2044 | 100% |
+        | 2050 | 80%  |
+        | 2060 | 60%  |
+
+    Scenario: Steps turned off
+      Given both steps are unticked
+      Then spending in 2060 is 100% of the starting amount
+
+    Scenario: The step flows through the yearly projection
+      Given one retired person born 1966, $2,000,000 saved, $80,000 a year spending
+      And only step 1 on, from 2045 at 80%
+      Then spending needed in 2050 is exactly 80% of the same plan with no step
+
+    Scenario: A later cut allows more spending up front
+      Given the same plan
+      Then the most you can start spending is higher with the step than without it
+
+  # ---------------------------------------------------------------- data entry sanity
+  Rule: ETF option factor tables were transcribed correctly
+
+    # Within each table, factors only ever move one way along a row and the
+    # other way down a column, as in ETF's printed tables.
+    Scenario Outline: Option table <option> is monotonic
+      Then no factor in the <option> table breaks that pattern
+      Examples:
+        | option | name                              |
+        | c75    | Joint & survivor 75%              |
+        | c100   | Joint & survivor 100%             |
+        | c180   | J&S 100% + 180 payments guaranteed|
+        | r25    | J&S reduced 25% on first death    |

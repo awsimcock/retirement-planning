@@ -155,7 +155,7 @@ It's a planning tool, not advice. Confirm with ETF's benefit estimate and your S
 
 ## How it's validated
 
-`tests/validate.mjs` checks the calculator against ETF's and SSA's own published numbers. Run `node tests/validate.mjs` (Node 18 or later, no installs). It runs 205 checks, and all pass:
+`tests/validate.mjs` checks the calculator against ETF's and SSA's own published numbers. Run `node tests/validate.mjs` (Node 18 or later, no installs). It runs 205 checks, and all pass. [`tests/validation.feature`](tests/validation.feature) describes every one of them in plain-language Gherkin (Given / When / Then) with the expected values and sources:
 
 | Area | Checked against | What's tested |
 | --- | --- | --- |
@@ -185,3 +185,4 @@ There is no build step. GitHub Pages serves the `main` branch root.
 - `guide.html` is this README shown as a web page, linked from the top of the calculator. It reads `README.md` when it loads, so editing the README updates the guide page too.
 - `changelog.html` shows `CHANGELOG.md` the same way.
 - `tests/validate.mjs` runs the calculator's engine straight from `index.html` against published ETF and SSA examples.
+- `tests/validation.feature` is the readable spec for those checks, in Cucumber's Gherkin format. Update it when you add or change a check.
