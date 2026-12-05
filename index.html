@@ -347,7 +347,13 @@ function person(h,p,CP){
   const ss={benAt,aime:PF.aime,b1,b2,pia62:PF.pia,fra,sfra:sfraM(effBy),fac,b0,bF,recY,cy,cAbs,claimM,elig,idx,n:PF.n,credits,piaAt,ssBase,qual:credits>=40};
   /* WRS */
   let wr=null;
-  if(p.wrsOn){
+  if(p.wrsOn&&p.wrsRet){
+    /* already retired: the current monthly payment (nominal, this year), the option chosen, and the floor it can't fall below */
+    const cur=Math.max(0,+p.wrsCur||0),floor=Math.min(cur,Math.max(0,+p.wrsFloor||0)),rY=clamp(+p.wrsRetY||h.startYear,p.by+40,h.startYear),rAbs=rY*12;
+    if(!cur)warn.push(`${p.name} is marked as already receiving WRS but no current monthly amount is entered.`);
+    wr={ret:true,cur,floor,retY:rY,retAbs:rAbs,auto:true,vested:true,base:cur,life:cur,formula:cur,raw:cur,f:1,mp:0,fae:0,svc:0,mult:0,cap:0,acBal:0,acLife:0,acCert:0,acLump:0,acLumpY:null,acN:0,
+      sAbs:h.startYear*12,sy:h.startYear,smi:0,ageM:rAbs-birthAbs,top:[],prot:p.cat==='pro',optF:1,m0:cur};
+  }else if(p.wrsOn){
     const prot=p.cat==='pro',pre=+p.pre||0,post=+p.post||0;
     const pool=String(p.past||'').split(/[,;\s]+/).map(s=>+s.replace(/[$]/g,'')).filter(v=>v>0).map(v=>({e:v,s:1}));
     let ts=0;for(const r of rows)if(r.w&&r.m>0){ts+=r.m/12;pool.push({e:r.sal*r.m/12,s:r.m/12})}
@@ -383,7 +389,7 @@ function link(X,O,two){ /* spousal top-up for X from O's record; WRS option fact
   if(two&&O.ss.credits>=40){const o=O.ss,spAbs=Math.max(s.cAbs,o.cAbs),spY=Math.floor(spAbs/12),ex=Math.max(0,.5*fl10(o.piaAt(spY))-fl10(s.piaAt(spY)));
     if(ex>0&&spY<=Math.min(X.deathY,O.deathY)){const d=s.fra-(spAbs-s.ssBase);const red=d>0?Math.min(d,36)*25/3600+Math.max(0,d-36)*5/1200:0;s.sp0=Math.floor(ex*(1-red));s.spAbs=spAbs}}
   if(X.wr){const w=X.wr;let opt=X.p.opt;if(!two&&!['life','g60','g180'].includes(opt)){opt='life';X.warn.push(`Joint-and-survivor options need a spouse, so the life-only amount is shown for ${X.p.name}.`)}
-    X.opt=opt;const sAge=two?(w.sAbs-O.birthAbs)/12:0,o2=optFactor(opt,w.ageM/12,sAge);w.optF=o2.f;w.optOut=two&&o2.out;w.m0=w.life*o2.f;w.spAge=sAge}
+    X.opt=opt;const sAge=two?((w.ret?w.retAbs:w.sAbs)-O.birthAbs)/12:0,o2=optFactor(opt,w.ageM/12,sAge);w.optF=o2.f;w.optOut=two&&o2.out&&!w.ret;w.m0=w.ret?w.cur:w.life*o2.f;w.spAge=sAge}
 }
 function ssOwn(X,y,CP){const s=X.ss;if(y<s.cy)return 0;return s.benAt(y)*(y===s.cy?12-s.cAbs%12:12)}
 function ssSp(X,y,CP){const s=X.ss;if(!s.sp0)return 0;const sy=Math.floor(s.spAbs/12);if(y<sy)return 0;return s.sp0*CP(sy,y)*(y===sy?12-s.spAbs%12:12)}
@@ -398,16 +404,16 @@ function ssSurv(S,D,y,CP){ /* survivor S after deceased D, annual */
 function acCertPay(X,O,y,two){const w=X.wr;if(!w||!w.acCert)return 0;const lo=Math.max(y*12,w.sAbs),hi=Math.min((y+1)*12,w.sAbs+w.acN);if(hi<=lo)return 0;return(y<=X.deathY||(two&&y<=O.deathY))?w.acCert*(hi-lo):0}
 function wrsPay(X,O,y,two){
   const w=X.wr;if(!w||!w.m0||y<w.sy)return 0;
-  const base=w.m0*(1+X.h.adj/100)**(y-w.sy)*(y===w.sy?12-w.smi:12),opt=X.opt;
+  const base=(w.ret?Math.max(w.floor,w.cur*(1+X.h.adj/100)**(y-w.sy)):w.m0*(1+X.h.adj/100)**(y-w.sy))*(y===w.sy?12-w.smi:12),opt=X.opt,o0=w.ret?w.retY:w.sy;
   if(!two)return y<=X.deathY?base:0;
   if(y<=X.deathY){
     if(opt==='r25'&&y>O.deathY)return base*.75;
-    if(['c75','c100','c180'].includes(opt)&&y>O.deathY&&O.deathY<w.sy+5)return base/w.optF;
+    if(['c75','c100','c180'].includes(opt)&&y>O.deathY&&O.deathY<o0+5)return base/w.optF;
     return base}
   if(y>O.deathY)return 0;
   if(opt==='c75'||opt==='r25')return base*.75;
   if(opt==='c100'||opt==='c180')return base;
-  if(opt==='g60'||opt==='g180'){const endAbs=w.sAbs+(opt==='g60'?60:180);return base/(y===w.sy?12-w.smi:12)*clamp(endAbs-Math.max(y*12,(X.deathY+1)*12),0,12)}
+  if(opt==='g60'||opt==='g180'){const endAbs=(w.ret?w.retAbs:w.sAbs)+(opt==='g60'?60:180);return base/(y===w.sy?12-w.smi:12)*clamp(endAbs-Math.max(y*12,(X.deathY+1)*12),0,12)}
   return 0;
 }
 function calc(S,o={}){
@@ -453,7 +459,7 @@ function sustainable(S,o={}){let lo=0,hi=Math.max(400000,S.h.spend*4);for(let k=
 /* ---------- state ---------- */
 /* Suggested defaults: published long-run figures, kept separate from sample data (see README, 'Suggested defaults') */
 const SUG_H={infl:2.4,wage:3.6,adj:1.6,rW:6,rR:5,survSpend:70,hairY:2033,hairP:78},SUG_P={raise:3,plan:95,mpRate:14.4,mpInt:5,acRate:5};
-const PA={name:'You',by:1975,bm:6,plan:95,stop:2037,wrsOn:true,wrsA:65,wrsM:0,ssA:67,ssM:0,sal0:95000,raise:3,savePct:10,saveMode:'pct',saveAmt:15000,save2:false,matchPct:0,cat:'gen',hire:2025,pre:0,post:1,past:'88000',opt:'c100',mpBal:0,mpRate:14.4,mpInt:5,acBal:0,acAmt:0,acRate:5,acPay:'life',acN:120,acLumpA:65,wrsAuto:true,hist:'',sal:{},bday:15};
+const PA={name:'You',by:1975,bm:6,plan:95,stop:2037,wrsOn:true,wrsA:65,wrsM:0,ssA:67,ssM:0,sal0:95000,raise:3,savePct:10,saveMode:'pct',saveAmt:15000,save2:false,matchPct:0,cat:'gen',hire:2025,pre:0,post:1,past:'88000',opt:'c100',mpBal:0,mpRate:14.4,mpInt:5,acBal:0,acAmt:0,acRate:5,acPay:'life',acN:120,acLumpA:65,wrsAuto:true,wrsRet:false,wrsCur:0,wrsFloor:0,wrsRetY:0,hist:'',sal:{},bday:15};
 const PB={...PA,name:'Spouse',by:1977,bm:9,plan:95,stop:2039,wrsOn:false,ssA:67,sal0:72000,raise:3,savePct:8,hire:2012,post:0,past:'',opt:'life',sal:{}};
 const HD={startYear:NOW,bal:450000,contrib:6000,rW:6,rR:5,spend:90000,survSpend:70,tax:15,incTax:20,othAmt:0,othY:NOW,othEnd:0,othInf:true,infl:2.4,wage:3.6,adj:1.6,hair:false,hairY:2033,hairP:78,two:true,preTax:100,ownA:50,st1On:false,st1Y:'',st1P:80,st2On:false,st2Y:'',st2P:65};
 function sampleHist(by,lo,hiR){const L=[];for(let y=by+22;y<NOW;y++){const r=Math.min(hiR,lo+(y-by-22)*0.05);L.push(y+', '+Math.round(AWI[Math.min(y,2025)]*r*(y>2025?1.04:1)))}return L.join('\n')}
@@ -488,7 +494,7 @@ function personHTML(id){const P=`data-p="${id}"`;return `
 <label><span>Birth day (1–31)</span><input type="number" ${P} data-k="bday" min="1" max="31"></label>
 <label><span>Last year working</span><input type="number" ${P} data-k="stop" min="${NOW}"><small class="sug stopMsg" id="stopMsg-${id}">This year or later. Already retired? Use this year and set its months worked to 0.</small></label></div>
 <h3>Social Security claimed at age</h3><div class="row"><label><span>Years (62–70)</span><input type="number" ${P} data-k="ssA" min="62" max="70"></label><label><span>+ months</span><input type="number" ${P} data-k="ssM" min="0" max="11"></label></div>
-<div class="wrsOnly"><h3>WRS pension starts</h3><label class="chk"><input type="checkbox" ${P} data-k="wrsAuto"> Right after the last year working</label><p class="hint" id="wrsAutoTxt-${id}" style="margin-top:0"></p><div class="row wrsManual"><label><span>At age (years)</span><input type="number" ${P} data-k="wrsA"></label><label><span>+ months</span><input type="number" ${P} data-k="wrsM" min="0" max="11"></label></div></div>
+<div class="wrsOnly wrsCalc"><h3>WRS pension starts</h3><label class="chk"><input type="checkbox" ${P} data-k="wrsAuto"> Right after the last year working</label><p class="hint" id="wrsAutoTxt-${id}" style="margin-top:0"></p><div class="row wrsManual"><label><span>At age (years)</span><input type="number" ${P} data-k="wrsA"></label><label><span>+ months</span><input type="number" ${P} data-k="wrsM" min="0" max="11"></label></div></div>
 </div></details>
 <details class="sec" open data-sec="salary-${id}"><summary>Salary, year by year</summary><div class="body"><div class="row three">
 <label><span>Salary this year ($)</span><input type="number" ${P} data-k="sal0"></label>
@@ -505,7 +511,14 @@ function personHTML(id){const P=`data-p="${id}"`;return `
 <div class="btns"><button class="ghost" type="button" data-clr="${id}">Clear typed salaries</button></div></div></details>
 <details class="sec" open data-sec="wrs-${id}"><summary>Wisconsin Retirement System</summary><div class="body">
 <label class="chk"><input type="checkbox" ${P} data-k="wrsOn"> Earns a WRS pension</label>
-<div class="wrsOnly"><div class="row">
+<div class="wrsOnly"><label class="chk"><input type="checkbox" ${P} data-k="wrsRet"> Already retired and receiving it</label>
+<div class="wrsRetOnly"><div class="row">
+<label><span>Current monthly payment, before tax ($)</span><input type="number" ${P} data-k="wrsCur"><small class="sug">Gross amount on this year's payment</small></label>
+<label><span>Floor ($/mo)</span><input type="number" ${P} data-k="wrsFloor"><small class="sug">From ETF's annual adjustment letter</small></label>
+<label><span>Year payments started</span><input type="number" ${P} data-k="wrsRetY" max="${NOW}"></label>
+<label><span>Payment option chosen</span><select ${P} data-k="opt">${OPTS.map(([v,t])=>`<option value="${v}">${t}</option>`).join('')}</select></label></div>
+<p class="hint">The payment rises each year by the annual pension increase under Economic assumptions, but never falls below the floor, even with a negative adjustment. For joint options, enter the person who earned the pension here; the survivor share continues after their death. Include any additional contributions already paid as part of this amount.</p></div>
+<div class="wrsCalc"><div class="row">
 <label><span>Category</span><select ${P} data-k="cat"><option value="gen">General / teacher</option><option value="pro">Protective, with SS</option></select></label>
 <label><span>Year first employed under WRS</span><input type="number" ${P} data-k="hire"></label>
 <label><span>Service before 2000 (yrs)</span><input type="number" step="0.01" ${P} data-k="pre"></label>
@@ -523,7 +536,7 @@ function personHTML(id){const P=`data-p="${id}"`;return `
 <label><span>Paid out as</span><select ${P} data-k="acPay"><option value="life">Monthly for life</option><option value="certain">Monthly, set months</option><option value="lump">Lump sum into retirement savings</option></select></label>
 <label><span>Months, if a set number (24–180)</span><input type="number" min="24" max="180" ${P} data-k="acN"></label>
 <label><span>Age for the lump sum</span><input type="number" ${P} data-k="acLumpA"></label></div>
-<p class="hint">Optional after-tax money you add to your WRS account while working, by payroll deduction or direct payment. It earns the same effective rate as your required contributions, within IRS 415(c) limits. It's separate from the formula and money purchase benefits. At retirement it can be paid monthly for life (in the same option as the pension), monthly for 24–180 months, or as a lump sum you can roll over. It's counted on top of your other retirement savings; if it replaces some of them, lower your saved % or extra retirement savings.</p></details></div>
+<p class="hint">Optional after-tax money you add to your WRS account while working, by payroll deduction or direct payment. It earns the same effective rate as your required contributions, within IRS 415(c) limits. It's separate from the formula and money purchase benefits. At retirement it can be paid monthly for life (in the same option as the pension), monthly for 24–180 months, or as a lump sum you can roll over. It's counted on top of your other retirement savings; if it replaces some of them, lower your saved % or extra retirement savings.</p></details></div></div>
 </div></details>
 <details class="sec" open data-sec="ss-${id}"><summary>Social Security earnings</summary><div class="body">
 <div class="drop" data-drop="${id}">Drop the ssa.gov XML here, or <label style="display:inline;color:var(--acc);cursor:pointer;text-decoration:underline">choose a file<input type="file" data-file="${id}" accept=".xml,.csv,.txt,text/xml,text/plain" hidden></label></div>
@@ -534,7 +547,7 @@ $('#pa').innerHTML=personHTML('a');$('#pb').innerHTML=personHTML('b');
 const tgt=el=>el.dataset.p?S[el.dataset.p]:S.h;
 function syncInputs(){for(const el of document.querySelectorAll('[data-k]')){const o=tgt(el),k=el.dataset.k;if(el.type==='checkbox')el.checked=!!o[k];else el.value=o[k]??''}buildSal('a');buildSal('b');showWrs();setView(S.view||'a');showTwo();sched()}
 function showSave(){for(const id of['a','b']){const m=S[id].saveMode||'pct';for(const[c,on]of[['sv-pct',m==='pct'],['sv-amt',m==='amt'],['sv-max',m==='max']])for(const el of document.querySelectorAll(`#p${id} .${c}`))el.hidden=!on}}
-function showWrs(){showSave();for(const id of['a','b']){for(const el of document.querySelectorAll(`#p${id} .wrsOnly`))el.hidden=!S[id].wrsOn;for(const el of document.querySelectorAll(`#p${id} .wrsManual`))el.hidden=S[id].wrsAuto!==false}}
+function showWrs(){showSave();for(const id of['a','b']){for(const el of document.querySelectorAll(`#p${id} .wrsOnly`))el.hidden=!S[id].wrsOn;for(const el of document.querySelectorAll(`#p${id} .wrsManual`))el.hidden=S[id].wrsAuto!==false;const ret=!!S[id].wrsRet;for(const el of document.querySelectorAll(`#p${id} .wrsCalc`))el.hidden=!S[id].wrsOn||ret;for(const el of document.querySelectorAll(`#p${id} .wrsRetOnly`))el.hidden=!ret}}
 function buildSal(id){const c=clean(),p=c[id],rows=salRows(c.h,p),tb=$('#sal-'+id);
   tb.innerHTML=rows.length?rows.map(r=>`<tr><td>${r.y}</td><td>${r.age}</td><td><input type="number" data-sp="${id}" data-sy="${r.y}" data-f="v" placeholder="${Math.round(r.proj)}" value="${r.typed?num(S[id].sal[r.y].v):''}" aria-label="Salary ${r.y}"></td><td><input class="m" type="number" min="0" max="12" data-sp="${id}" data-sy="${r.y}" data-f="m" value="${r.m}" aria-label="Months worked ${r.y}"></td><td><input type="checkbox" data-sp="${id}" data-sy="${r.y}" data-f="w" ${r.w?'checked':''} aria-label="WRS covered ${r.y}"></td><td><input type="checkbox" data-sp="${id}" data-sy="${r.y}" data-f="s" ${r.s?'checked':''} aria-label="SS covered ${r.y}"></td><td class="svd" id="sv-${id}-${r.y}"></td></tr>`).join(''):'<tr><td colspan="7" class="note">Already stopped working.</td></tr>'}
 document.addEventListener('input',e=>{const el=e.target;
@@ -542,7 +555,8 @@ document.addEventListener('input',e=>{const el=e.target;
   if(!el.dataset.k)return;const o=tgt(el),k=el.dataset.k;o[k]=el.type==='checkbox'?el.checked:el.value;S.sample=false;
   if(['by','stop','sal0','raise','startYear'].includes(k)){if(el.dataset.p)buildSal(el.dataset.p);else{buildSal('a');buildSal('b')}}
   if((k==='st1On'||k==='st2On')&&o[k]){const n=k[2],yk='st'+n+'Y';if(!+o[yk]){o[yk]=Math.floor(calc(clean()).first/12)+(n==='1'?10:20);const e2=document.querySelector(`[data-k=${yk}]`);if(e2)e2.value=o[yk]}}
-  if(k==='wrsOn'||k==='wrsAuto'||k==='saveMode')showWrs();if(k==='two')showTwo();if(k==='name')tabs();sched()});
+  if(k==='wrsRet'&&o[k]){if(!+o.wrsRetY){o.wrsRetY=NOW;const e2=document.querySelector(`[data-p=${el.dataset.p}][data-k=wrsRetY]`);if(e2)e2.value=NOW}}
+  if(k==='wrsOn'||k==='wrsAuto'||k==='saveMode'||k==='wrsRet')showWrs();if(k==='two')showTwo();if(k==='name')tabs();sched()});
 document.addEventListener('change',e=>{const el=e.target;
   if(el.dataset.k==='stop'&&el.dataset.p){const y0=num(S.h.startYear)||NOW,v=num(el.value);if(!v||v<y0){S[el.dataset.p].stop=y0;el.value=y0;buildSal(el.dataset.p);const m=$('#stopMsg-'+el.dataset.p);m.textContent=`Moved to ${y0}: the last year working can't be before this year. Already retired? Set ${y0}'s months worked to 0.`;m.style.color='var(--warn)';sched()}}if(el.type==='checkbox'||el.tagName==='SELECT')el.dispatchEvent(new Event('input',{bubbles:true}));
   if(el.dataset.file&&el.files[0]){const id=el.dataset.file;el.files[0].text().then(t=>importText(id,t));el.value=''}});
@@ -642,7 +656,7 @@ async function makeReport(){
   for(const X of PP){const p=X.p,w=X.wr;h2(p.name);
     kv([['Born',`${p.by}-${String(p.bm).padStart(2,'0')}-${String(p.bday).padStart(2,'0')}`],['Plan to age',p.plan],['Last year working',p.stop],['Social Security claim age',`${p.ssA} y ${+p.ssM||0} m`],
       ['Salary this year',d0(p.sal0)],['Raise per year',p.raise+'%'],['Saving',(p.saveMode==='amt'?`${d0(p.saveAmt)}/yr, rising with inflation`:p.saveMode==='max'?`IRS maximum each year${p.save2?', two plans':''}`:`${p.savePct}% of pay`)+(+p.matchPct?` + ${p.matchPct}% employer match`:'')],['Earns a WRS pension',p.wrsOn?'Yes':'No'],
-      ...(p.wrsOn?[['WRS starts',(w.auto?'Right after the last year working, ':'At chosen age, ')+`${MON[w.smi]} ${w.sy} (age ${mo(w.ageM)})`],['Category',p.cat==='pro'?'Protective, with SS':'General / teacher'],['First employed under WRS',p.hire],['Service before 2000 / since',`${p.pre} / ${p.post} yrs`],['Past best WRS earnings',p.past||'-'],['Payment option',OPTN[X.opt||p.opt]],
+      ...(p.wrsOn&&w&&w.ret?[['WRS','Already retired, receiving since '+w.retY],['Current monthly payment',d0(w.cur)],['Floor',d0(w.floor)+'/mo'],['Payment option',OPTN[X.opt||p.opt]]]:p.wrsOn?[['WRS starts',(w.auto?'Right after the last year working, ':'At chosen age, ')+`${MON[w.smi]} ${w.sy} (age ${mo(w.ageM)})`],['Category',p.cat==='pro'?'Protective, with SS':'General / teacher'],['First employed under WRS',p.hire],['Service before 2000 / since',`${p.pre} / ${p.post} yrs`],['Past best WRS earnings',p.past||'-'],['Payment option',OPTN[X.opt||p.opt]],
         ['Money purchase balance / rate / interest',+p.mpBal?`${d0(p.mpBal)} / ${p.mpRate}% / ${p.mpInt}%`:'-'],['Additional contributions',+p.acBal||+p.acAmt?`${d0(+p.acBal||0)} now + ${d0(+p.acAmt||0)}/yr at ${p.acRate}%, paid as ${p.acPay==='life'?'monthly for life':p.acPay==='certain'?`monthly for ${p.acN} months`:'lump sum at '+p.acLumpA}`:'-']]:[]),
       ['Earnings years on record',`${X.ss.n} (credits ${X.ss.credits})`]]);
     const rows=salRows(C.h,p);if(rows.length){need(40);para(`${p.name}: salary by year (entered = typed over the projection)`,9,[30,30,30]);tbl({head:[['Year','Age','Salary','Entered?','Months','WRS','SS']],body:rows.map(r=>[r.y,r.age,d0(r.sal),r.typed?'entered':'projected',r.m,p.wrsOn?(r.w?'yes':'no'):'-',r.s?'yes':'no'])})}
@@ -700,7 +714,7 @@ const fy=(R,y)=>(1+R.h.infl/100)**(y-R.h.startYear);
 function render(){
   const C=clean(),R=calc(C),{A,B,out,P:PP,two}=R,names=[A.p.name,B.p.name],NN=PP.map(X=>X.p.name),warn=PP.flatMap(X=>X.warn);
   tabs();
-  const line=X=>{const tm=X.termAbs-1,w=X.wr,s=X.ss;return `<span><strong>${esc(X.p.name)}</strong> · last work ${X.rows.length?`<strong>${MON[(tm%12+12)%12]} ${Math.floor(tm/12)}</strong> (${Math.floor((tm-X.birthAbs)/12)})`:'<strong>done</strong>'}${w?` · WRS <strong>${MON[w.smi]} ${w.sy}</strong> (${mo(w.ageM)})`:''} · SS <strong>${MON[s.cAbs%12]} ${s.cy}</strong> (${mo(s.claimM)})</span>`};
+  const line=X=>{const tm=X.termAbs-1,w=X.wr,s=X.ss;return `<span><strong>${esc(X.p.name)}</strong> · last work ${X.rows.length?`<strong>${MON[(tm%12+12)%12]} ${Math.floor(tm/12)}</strong> (${Math.floor((tm-X.birthAbs)/12)})`:'<strong>done</strong>'}${w?(w.ret?` · WRS <strong>receiving since ${w.retY}</strong>`:` · WRS <strong>${MON[w.smi]} ${w.sy}</strong> (${mo(w.ageM)})`):''} · SS <strong>${MON[s.cAbs%12]} ${s.cy}</strong> (${mo(s.claimM)})</span>`};
   $('#sampleNote').hidden=!S.sample;
   for(const[id,X]of[['a',A],['b',B]]){const el=$('#wrsAutoTxt-'+id);if(el)el.textContent=X.wr?(X.wr.auto?`Starts ${MON[X.wr.smi]} ${X.wr.sy}, at age ${mo(X.wr.ageM)}. Untick to choose a later age.`:`Starts ${MON[X.wr.smi]} ${X.wr.sy}, at age ${mo(X.wr.ageM)}.`):''}
   $('#tl').innerHTML=PP.map(line).join('')+(S.sample?'<span><span class="sample">Sample numbers — clear them under Save, load and share</span></span>':'');
@@ -716,7 +730,7 @@ function render(){
      add(p.by&&p.stop?'ok':'todo',n+'dates','dates-'+id,id);
      const paid=X.rows.some(r=>r.sal>0&&r.m>0)||!X.rows.length;add(paid?'ok':'todo',n+(paid?'salary':'enter salary'),'salary-'+id,id);
      if(!p.wrsOn)add('na',n+'no WRS pension','wrs-'+id,id);
-     else{const has=(+p.pre||0)+(+p.post||0)>0||String(p.past||'').trim()!=='';add(has?'ok':'todo',n+(has?'WRS service':'add WRS service from your statement'),'wrs-'+id,id)}
+     else{const has=p.wrsRet?+p.wrsCur>0:(+p.pre||0)+(+p.post||0)>0||String(p.past||'').trim()!=='';add(has?'ok':'todo',n+(has?'WRS service':'add WRS service from your statement'),'wrs-'+id,id)}
      const yrs=Object.keys(X.H.earn).length;add(yrs?'ok':'todo',n+(yrs?`SS earnings (${yrs} yrs)`:'import SS earnings'),'ss-'+id,id)}
    add(C.h.spend>0?'ok':'todo',C.h.spend>0?'spending':'enter retirement spending','hh');
    const todo=items.filter(i=>i.state==='todo').length;
@@ -760,7 +774,8 @@ function render(){
   $('#leg').innerHTML=[['wa',`${names[0]} WRS`],['wb',`${names[1]} WRS`],['sa',`${names[0]} SS`],['sb',`${names[1]} SS`],['pay','Paycheck'],['wd','From retirement savings'],['oth','Other']].filter(x=>two||!['wb','sb'].includes(x[0])).map(([c,t])=>`<span><i style="background:var(--${c})"></i>${esc(t)}</span>`).join('')+'<span><i class="ln"></i>Spending, after tax</span>'+(S.showRmd?'<span><i style="background:var(--warn);height:3px;border-radius:2px;vertical-align:3px"></i>RMD, after tax</span>':'');
   c1({rows:out.filter(r=>r.retM>0),t:R.t,names:names.map(esc),two,showRmd:!!S.showRmd});$('#showRmd').checked=!!S.showRmd;$('#rmdNote').hidden=!S.showRmd;c2({rows:out,t:R.t,names,two});
   for(const X of PP){const w=X.wr,n=X.p.name;
-    if(w&&w.vested&&w.base){const td=w.base/fy(R,w.sy);if(td<278)warn.push(`WRS for ${n} is about ${d0(td)}/mo in today's dollars, under ETF's 2026 minimum of $278, so ETF would pay it as a one-time lump sum instead of monthly.`);else if(td<=577)warn.push(`WRS for ${n} is under ETF's 2026 lump-sum maximum ($577/mo in today's dollars), so a one-time lump sum is also an option.`)}
+    if(w&&w.ret){if(w.floor&&R.h.adj<0)warn.push(`With a ${R.h.adj}% yearly pension change, ${n}'s WRS payment would reach its floor of ${d0(w.floor)}/mo (nominal) and stay there.`);else if(!w.floor)warn.push(`No WRS floor entered for ${n}. ETF's annual adjustment letter shows it; without it, negative adjustments aren't limited.`)}
+    else if(w&&w.vested&&w.base){const td=w.base/fy(R,w.sy);if(td<278)warn.push(`WRS for ${n} is about ${d0(td)}/mo in today's dollars, under ETF's 2026 minimum of $278, so ETF would pay it as a one-time lump sum instead of monthly.`);else if(td<=577)warn.push(`WRS for ${n} is under ETF's 2026 lump-sum maximum ($577/mo in today's dollars), so a one-time lump sum is also an option.`)}
     if(w&&!w.vested&&w.acBal>0)warn.push(`${n} isn't vested, so additional contributions are paid as a lump sum.`);
     if(w&&!w.vested)warn.push(['bad',`Not vested in WRS: ${n} has ${w.svc.toFixed(1)} years. Anyone first hired on or after July 1, 2011 needs 5 years; until then it's only a refund of their own contributions.`]);
     if(w&&w.vested&&!w.auto&&w.sAbs-X.termAbs>=12){const g=Math.floor((w.sAbs-X.termAbs)/12);warn.push(`WRS for ${n} starts ${MON[w.smi]} ${w.sy}, at age ${mo(w.ageM)}: ${g} year${g>1?'s':''} after the last year working, because a start age is set. To start it right away, tick “Right after the last year working” under Dates.`)}
@@ -771,8 +786,8 @@ function render(){
   if(R.dep!==null)warn.push(['bad',`Retirement savings run out in ${R.dep} at this spending level.`]);
   $('#warns').innerHTML=warn.map(w=>Array.isArray(w)?`<li class="bad">${esc(w[1])}</li>`:`<li>${esc(w)}</li>`).join('');
   const T=(head,rows)=>`<thead><tr><th></th>${head.map(h=>`<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${rows.map(([k,...v])=>`<tr><td>${k}</td>${v.map(x=>`<td>${x}</td>`).join('')}</tr>`).join('')}</tbody>`;
-  const W=X=>X.wr,wv=(X,f)=>X.wr?f(X.wr):'—';
-  $('#wrsT').innerHTML=T(NN,[['Final avg. monthly earnings',...PP.map(X=>wv(X,w=>d0(w.fae)))],['Service',...PP.map(X=>wv(X,w=>w.svc.toFixed(2)+' yrs'))],['Multiplier',...PP.map(X=>wv(X,w=>w.mult.toFixed(2)+'%'+(w.mult>w.cap?' → '+w.cap+'%':'')))],['Unreduced',...PP.map(X=>wv(X,w=>d0(w.raw)))],['Age reduction',...PP.map(X=>wv(X,w=>w.f.toFixed(3)))],['Money purchase',...PP.map(X=>wv(X,w=>w.mp?d0(w.mp):'—'))],['Life annuity',...PP.map(X=>wv(X,w=>d0(w.life)))],['Option',...PP.map(X=>wv(X,w=>esc(OPTN[X.p.opt])))],['Option factor',...PP.map(X=>wv(X,w=>w.optF.toFixed(3)))],['Monthly, nominal',...PP.map(X=>wv(X,w=>w.vested?d0(w.m0):'not vested'))],['Additional contributions',...PP.map(X=>wv(X,w=>w.acBal>0?d0(w.acBal)+' → '+(w.acHow==='life'?d0(w.acLife)+'/mo life':w.acHow==='certain'?d0(w.acCert)+'/mo × '+w.acN:'lump '+w.acLumpY):'—'))],['Monthly, today',...PP.map(X=>wv(X,w=>d0(w.m0/fy(R,w.sy))))]]);
+  const W=X=>X.wr,wv=(X,f)=>X.wr?(X.wr.ret?'already retired':f(X.wr)):'—',wa=(X,f)=>X.wr?f(X.wr):'—';
+  $('#wrsT').innerHTML=T(NN,[['Final avg. monthly earnings',...PP.map(X=>wv(X,w=>d0(w.fae)))],['Service',...PP.map(X=>wv(X,w=>w.svc.toFixed(2)+' yrs'))],['Multiplier',...PP.map(X=>wv(X,w=>w.mult.toFixed(2)+'%'+(w.mult>w.cap?' → '+w.cap+'%':'')))],['Unreduced',...PP.map(X=>wv(X,w=>d0(w.raw)))],['Age reduction',...PP.map(X=>wv(X,w=>w.f.toFixed(3)))],['Money purchase',...PP.map(X=>wv(X,w=>w.mp?d0(w.mp):'—'))],['Life annuity',...PP.map(X=>wv(X,w=>d0(w.life)))],['Option',...PP.map(X=>wa(X,w=>esc(OPTN[X.opt||X.p.opt])))],['Floor',...PP.map(X=>wa(X,w=>w.ret?d0(w.floor)+'/mo':'—'))],['Option factor',...PP.map(X=>wv(X,w=>w.optF.toFixed(3)))],['Monthly, nominal',...PP.map(X=>wa(X,w=>w.vested?d0(w.m0):'not vested'))],['Additional contributions',...PP.map(X=>wv(X,w=>w.acBal>0?d0(w.acBal)+' → '+(w.acHow==='life'?d0(w.acLife)+'/mo life':w.acHow==='certain'?d0(w.acCert)+'/mo × '+w.acN:'lump '+w.acLumpY):'—'))],['Monthly, today',...PP.map(X=>wa(X,w=>d0(w.m0/fy(R,w.sy))))]]);
   $('#ssT').innerHTML=T(NN,[['Years on record',...PP.map(X=>X.ss.n)],['SS credits',...PP.map(X=>Math.min(X.ss.credits,99)+(X.ss.qual?'':' (need 40)'))],['AIME',...PP.map(X=>d0(X.ss.aime))],['Bend points',...PP.map(X=>`${d0(X.ss.b1)} / ${d0(X.ss.b2)}`)],['PIA at 62',...PP.map(X=>d0(X.ss.pia62))],['Full retirement age',...PP.map(X=>mo(X.ss.fra))],['Claim factor',...PP.map(X=>(X.ss.fac*100).toFixed(1)+'%')],['Own benefit, nominal',...PP.map(X=>d0(X.ss.b0))],['Spousal top-up',...PP.map(X=>X.ss.sp0?d0(X.ss.sp0):'—')],['Total, today',...PP.map(X=>d0(inc(X).s))]]);
   $('#yrT').innerHTML=`<thead><tr><th>Year</th><th>Ages</th><th>${esc(names[0])} pay</th>${two?`<th>${esc(names[1])} pay</th>`:''}<th>Saved</th><th>WRS lump</th><th>Paycheck</th><th>WRS</th><th>SS</th><th>Other</th><th>Withdrawn</th><th>RMD</th><th>Balance</th></tr></thead><tbody>${out.map(r=>`<tr><td>${r.y}</td><td>${r.alA?r.aA:'–'}${two?' / '+(r.alB?r.aB:'–'):''}</td><td>${d0(r.salA/r.F)}</td>${two?`<td>${d0(r.salB/r.F)}</td>`:''}<td>${d0(r.contrib/r.F)}</td><td>${d0(r.lump/r.F)}</td><td>${d0(r.netPay/r.F)}</td><td>${d0((r.wa+r.wb)/r.F)}</td><td>${d0((r.sa+r.sb)/r.F)}</td><td>${d0(r.oth/r.F)}</td><td>${d0(r.wd/r.F)}${r.short>1?' ⚠':''}</td><td>${r.rmd?d0(r.rmd/r.F):'–'}</td><td>${d0(r.bal/r.F)}</td></tr>`).join('')}</tbody>`;
   for(const id of['a','b']){const X=id==='a'?A:B,n=Object.keys(X.H.earn).length,used=Object.keys(X.H.earn).filter(y=>+y<C.h.startYear).length;$('#hm-'+id).textContent=n?`${n} years read${used<n?`; ${n-used} from ${C.h.startYear} on are replaced by the salary table`:''}.`:'No earnings history yet.'}
@@ -794,7 +809,7 @@ function renderSlow(){
       rows+=`<tr><td>${esc(p.name)}: ${label}</td><td>${C[id].wrsOn?sg(m[X].w-b0[X].w):'—'}</td><td>${sg(m.A.s-b0.A.s+(two?m.B.s-b0.B.s:0))}</td><td>${sg(endBal(R)-endBal(base),k$)}</td><td>${sg(sustainable(C,o)-susB,k$)}</td></tr>`}}
   $('#salImp').innerHTML=`<thead><tr><th>Change</th><th>Their WRS /mo</th><th>Household SS /mo</th><th>Retirement savings at end</th><th>Sustainable /yr</th></tr></thead><tbody>${rows}</tbody>`;
   /* WRS options */
-  let ot='';for(const[id,X]of[['a','A'],['b','B']].slice(0,ids.length)){const x=base[X];if(!x.wr)continue;const O=base[X==='A'?'B':'A'];
+  let ot='';for(const[id,X]of[['a','A'],['b','B']].slice(0,ids.length)){const x=base[X];if(!x.wr)continue;const O=base[X==='A'?'B':'A'];if(x.wr.ret){ot+=`<h3>${esc(x.p.name)} — already retired</h3><p class="note">Receiving ${esc(OPTN[x.opt])} since ${x.wr.retY}. The option can't be changed after payments start.</p>`;continue}
     let r='';for(const[v,t]of OPTS.filter(o=>two||['life','g60','g180'].includes(o[0]))){const R=calc(C,{[id]:{opt:v}}),w=R[X].wr,m=w.m0/fy(R,w.sy),sv=v==='c75'||v==='r25'?.75:v==='c100'||v==='c180'?1:0;
       r+=`<tr class="${v===x.opt?'hl':''}"><td>${t}</td><td>${w.optF.toFixed(3)}</td><td>${d0(m)}</td><td>${!two?(v[0]==='g'?'beneficiary, rest of guarantee':'$0'):sv?d0(m*sv):v[0]==='g'?'rest of guarantee':'$0'}</td><td>${R.dep===null?k$(endBal(R)):'out '+R.dep}</td></tr>`}
     ot+=`<h3>${esc(x.p.name)} — starts at ${mo(x.wr.ageM)}${two?`, ${esc(O.p.name)} ${(x.wr.spAge).toFixed(1)}`:''}</h3><div class="scroll"><table><thead><tr><th>Option</th><th>Factor</th><th>Monthly, today</th><th>To survivor</th><th>Retirement savings at end</th></tr></thead><tbody>${r}</tbody></table></div>`}

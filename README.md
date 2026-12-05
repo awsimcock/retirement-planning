@@ -88,6 +88,18 @@ Additional contributions are optional after-tax money you add to your own WRS ac
 
 Additional contributions are counted on top of your other retirement savings. If you'd move money from your 457 or IRA instead, lower your saved % or extra savings to match. Payouts are taxed at your flat rate, which overstates tax a little, since the after-tax money you put in comes back tax-free.
 
+
+### Already retired
+
+If someone is already receiving a WRS pension, tick **"Already retired and receiving it"** under Wisconsin Retirement System. Instead of the formula inputs, enter:
+
+- **Current monthly payment** before tax, the gross amount on this year's payment.
+- **Floor**, from ETF's annual adjustment letter. Core annuity adjustments can be negative, but a payment can't drop below its floor.
+- **Year payments started**, used for guaranteed-payment periods and the pop-up rule.
+- **Payment option chosen**, so the survivor share (75%, 100%, a guarantee period or nothing) continues correctly after a death.
+
+The payment then rises each year by the annual pension increase under Economic assumptions. If you test a negative rate, it stops at the floor. Enter the pension for the person who earned it; for a joint option the survivor's share is paid after their death. Include any additional contributions already being paid as part of the monthly amount. The WRS payment options panel shows the option already chosen, since it can't be changed after payments start.
+
 ## Suggested defaults
 
 Some inputs are hard for anyone to know, so the calculator starts them at suggested defaults taken from published long-run figures. These are separate from the sample data: "Clear sample data" blanks the sample amounts but keeps these, and "Use suggested defaults" (under "Economic assumptions") puts them back after you've experimented.
@@ -155,7 +167,7 @@ It's a planning tool, not advice. Confirm with ETF's benefit estimate and your S
 
 ## How it's validated
 
-`tests/validate.mjs` checks the calculator against ETF's and SSA's own published numbers. Run `node tests/validate.mjs` (Node 18 or later, no installs). It runs 205 checks, and all pass. [`tests/validation.feature`](tests/validation.feature) describes every one of them in plain-language Gherkin (Given / When / Then) with the expected values and sources:
+`tests/validate.mjs` checks the calculator against ETF's and SSA's own published numbers. Run `node tests/validate.mjs` (Node 18 or later, no installs). It runs 213 checks, and all pass. [`tests/validation.feature`](tests/validation.feature) describes every one of them in plain-language Gherkin (Given / When / Then) with the expected values and sources:
 
 | Area | Checked against | What's tested |
 | --- | --- | --- |

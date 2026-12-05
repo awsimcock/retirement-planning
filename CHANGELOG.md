@@ -2,6 +2,12 @@
 
 What's changed in the WRS Retirement Calculator, newest first. ← [Back to the guide](guide.html)
 
+## 4.9 — December 5, 2026
+
+**Added**
+- **Already retired WRS.** A new "Already retired and receiving it" checkbox under Wisconsin Retirement System replaces the formula inputs with the current monthly payment, the floor, the year payments started and the payment option chosen. The payment grows with the annual pension increase but never falls below the floor, and survivor shares, guarantee periods and the pop-up rule follow the chosen option. Results, warnings, the WRS tables and the PDF report show it.
+- **Tests:** eight new checks for a pension already being paid, now 213 in all, also added to `tests/validation.feature`.
+
 ## 4.8.1 — December 4, 2026
 
 **Docs**

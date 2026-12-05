@@ -1,7 +1,7 @@
 # language: en
 # Validation tests for the WRS Retirement Calculator, written as Gherkin.
 #
-# This file documents every check in tests/validate.mjs (205 in all) in plain
+# This file documents every check in tests/validate.mjs (213 in all) in plain
 # language: what is set up, what is calculated, and the published number it must
 # match. tests/validate.mjs is the runner; this file is the readable spec. When a
 # check is added or changed there, update the matching scenario here.
@@ -330,6 +330,39 @@ Feature: Retirement calculator matches published WRS, Social Security and IRS ru
         | Last worked June 2030        | 1968 | 2030 | 6      | July 2030                 |
         | Worked all of the final year | 1968 | 2030 | 12     | January 2031              |
         | Stops at 53                  | 1977 | 2030 | 12     | at the minimum age of 55  |
+
+  Rule: Someone already retired enters their current WRS payment, option and floor
+
+    Background:
+      Given a member born January 1958, already retired, receiving WRS since January 2024
+      And a current payment of $2,000 a month and a floor of $1,800
+      And a spouse born January 1960
+      And no inflation
+
+    Scenario: This year's payment
+      Then WRS pays $24,000 in 2026
+
+    Scenario: Negative adjustments stop at the floor
+      Given the annual pension change is -3%
+      Then WRS pays $1,800 x 12 in 2030, not $2,000 x 0.97^4
+
+    Scenario: Positive adjustments compound from the current amount
+      Given the annual pension change is +2%
+      Then WRS pays $2,000 x 1.02^2 x 12 in 2028
+
+    Scenario Outline: Survivor payment with <option>
+      Given the member chose <option> and dies at 75, at the end of 2033
+      Then the spouse receives <survivor> in 2035
+      Examples:
+        | option                 | survivor                 |
+        | Life only              | $0                       |
+        | Joint & survivor 75%   | $18,000 (75% of $24,000) |
+        | Joint & survivor 100%  | $24,000                  |
+
+    Scenario: Life with 60 payments guaranteed
+      Given the member chose life with 60 payments guaranteed and dies at the end of 2026
+      Then the beneficiary receives $24,000 in 2028, the last year of the guarantee
+      And nothing in 2029
 
   # ---------------------------------------------------------------- IRS
   Rule: Required minimum distributions follow the IRS Uniform Lifetime Table and SECURE 2.0

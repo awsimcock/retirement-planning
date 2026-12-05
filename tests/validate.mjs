@@ -12,7 +12,7 @@ if (start < 0 || end < 0) throw new Error('engine markers not found in index.htm
 let code = html.slice(start, end)
   .replace(/try\{S=JSON\.parse\(localStorage\.getItem\(KEY\)\|\|'null'\)\}catch\(e\)\{S=null\}/, 'S=null;')
   .replace(/function save\(\)\{[^}]*\}[^}]*\}\}/, 'function save(){}');
-const E = new Function(code + '\nreturn {stepMul,defLimit,saveFor,ULT,ult,rmdAge,AWI,TM,COLA,OF,G60,G180,MPF,awi,tmax,qc,cola,cpMaker,fraM,sfraM,optFactor,lin,person,link,calc,sustainable,salRows,PA,PB,HD,ssOwn,ssSp,ssSurv};')();
+const E = new Function(code + '\nreturn {wrsPay,stepMul,defLimit,saveFor,ULT,ult,rmdAge,AWI,TM,COLA,OF,G60,G180,MPF,awi,tmax,qc,cola,cpMaker,fraM,sfraM,optFactor,lin,person,link,calc,sustainable,salRows,PA,PB,HD,ssOwn,ssSp,ssSurv};')();
 
 let pass = 0, fail = 0; const fails = [];
 const near = (a, b, tol) => Math.abs(a - b) <= tol;
@@ -194,6 +194,28 @@ check('Money purchase sample at 5% ($29,521 x age-55 factor)', +(29521 * E.lin(E
   const r = R.out.find(o => o.y === 2050), r0 = R0.out.find(o => o.y === 2050);
   check('Spending step: calc need in 2050 is 80% of base', r.need / r0.need, 0.8, 1e-9, 'model rule');
   check('Spending step: sustainable start rises with a later cut', E.sustainable(base(st, { by: 1966, stop: 2025, ssA: 70, plan: 95 })) > E.sustainable(base({ ...st, st1On: false }, { by: 1966, stop: 2025, ssA: 70, plan: 95 })) ? 1 : 0, 1, 0, 'model rule');
+}
+// Already retired: current payment grows with the annual adjustment but never drops below the floor; options still apply
+{
+  const h0 = { ...E.HD, startYear: 2026, two: true, infl: 0 };
+  const mk = (o, hh = {}, plan = 95, bplan = 95) => { const h = { ...h0, ...hh };
+    const A = E.person(h, { ...E.PA, by: 1958, bm: 1, stop: 2026, sal: { 2026: { m: 0 } }, hist: '', wrsOn: true, wrsRet: true, wrsCur: 2000, wrsFloor: 1800, wrsRetY: 2024, opt: 'life', plan, ...o }, CP);
+    const B = E.person(h, { ...E.PB, by: 1960, bm: 1, stop: 2026, sal: { 2026: { m: 0 } }, hist: '', wrsOn: false, plan: bplan }, CP);
+    A.h = h; B.h = h; E.link(A, B, true); E.link(B, A, true); return [A, B]; };
+  let [A, B] = mk({}, { adj: -3 });
+  check('Retired: this year pays the current amount', E.wrsPay(A, B, 2026, true), 24000, 0.01, 'entered amount');
+  check('Retired: -3% a year stops at the $1,800 floor', E.wrsPay(A, B, 2030, true), 1800 * 12, 0.01, 'ETF: Core annuity cannot fall below the floor');
+  [A, B] = mk({}, { adj: 2 });
+  check('Retired: +2% a year compounds from the current amount', E.wrsPay(A, B, 2028, true), 2000 * 1.02 ** 2 * 12, 0.01, 'annual adjustment');
+  // member dies at 75 (end of 2033); spouse lives on
+  for (const [opt, share] of [['life', 0], ['c75', 0.75], ['c100', 1]]) {
+    [A, B] = mk({ opt }, { adj: 0 }, 75);
+    check(`Retired, ${opt}: survivor gets ${share * 100}% after the member dies`, E.wrsPay(A, B, 2035, true), 24000 * share, 0.01, ET4107);
+  }
+  // Life with 60 payments guaranteed, started January 2024, member dies end of 2026: beneficiary gets payments through December 2028
+  [A, B] = mk({ opt: 'g60' }, { adj: 0 }, 68);
+  check('Retired, 60 guaranteed: beneficiary paid through the guarantee', E.wrsPay(A, B, 2028, true), 24000, 0.01, ET4107);
+  check('Retired, 60 guaranteed: nothing after it ends', E.wrsPay(A, B, 2029, true), 0, 0.01, ET4107);
 }
 // Option tables are monotonic (sanity on transcription)
 for (const k in E.OF) { let bad = 0; E.OF[k].forEach((row, j) => row.forEach((v, i) => { if (i && v > row[i - 1]) bad++; if (j && v < E.OF[k][j - 1][i]) bad++ })); check(`Option table ${k} monotonic`, bad, 0, 0, ET4107); }
