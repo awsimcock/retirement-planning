@@ -1,7 +1,7 @@
 # language: en
 # Validation tests for the WRS Retirement Calculator, written as Gherkin.
 #
-# This file documents every check in tests/validate.mjs (213 in all) in plain
+# This file documents every check in tests/validate.mjs (225 in all) in plain
 # language: what is set up, what is calculated, and the published number it must
 # match. tests/validate.mjs is the runner; this file is the readable spec. When a
 # check is added or changed there, update the matching scenario here.
@@ -363,6 +363,37 @@ Feature: Retirement calculator matches published WRS, Social Security and IRS ru
       Given the member chose life with 60 payments guaranteed and dies at the end of 2026
       Then the beneficiary receives $24,000 in 2028, the last year of the guarantee
       And nothing in 2029
+
+  Rule: The WRS pension is valued as the cost of a similar annuity, using SSA's 2023 period life table
+
+    Scenario Outline: Life expectancy, <sex>, age <age>
+      When I compute life expectancy from the table's death probabilities
+      Then it is <years> years, within 0.05
+      Examples:
+        | sex    | age | years |
+        | male   | 55  | 25.73 |
+        | male   | 65  | 18.12 |
+        | male   | 75  | 11.42 |
+        | male   | 85  | 6.04  |
+        | female | 55  | 29.01 |
+        | female | 65  | 20.66 |
+        | female | 75  | 13.10 |
+        | female | 85  | 7.02  |
+
+    Scenario: With no interest and no increases, an annuity costs payments times life expectancy
+      Given $1,000 a month for life to a 65-year-old man, priced at 0% with no increases
+      Then the cost is $12,000 x his life expectancy, within 0.05 years
+
+    Scenario: Survivor options cost more the more they pay the survivor
+      Given $1,000 a month to a man of 65 with a wife of 62, priced at 5%
+      Then joint & survivor 100% costs more than 75%, which costs more than life only
+
+    Scenario: Yearly increases raise the cost
+      Then a 1.6% yearly increase costs more than none
+
+    Scenario: A guarantee period is always paid
+      Given life with 60 payments guaranteed to a 95-year-old, priced at 0%
+      Then the cost is at least 60 x $1,000
 
   # ---------------------------------------------------------------- IRS
   Rule: Required minimum distributions follow the IRS Uniform Lifetime Table and SECURE 2.0

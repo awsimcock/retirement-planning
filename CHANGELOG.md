@@ -2,6 +2,13 @@
 
 What's changed in the WRS Retirement Calculator, newest first. ← [Back to the guide](guide.html)
 
+## 5.0 — December 9, 2026
+
+**Added**
+- **What the WRS pension is worth.** A new results panel estimates, for each person, what it would cost to buy an annuity paying the same monthly amount, with the same yearly increase and survivor option, on the day the pension starts. It shows the start-date cost, today's dollars, a range at a pricing rate one point lower and higher, life expectancies, and the household total next to retirement savings. It's also in the PDF report.
+- **Sex, for life expectancy** under each person's Dates, and **Annuity pricing rate** (suggested 5%) under Economic assumptions. Both are used only for the pension value.
+- **Tests:** twelve new checks, now 225 in all. The life table reproduces SSA's published life expectancies at 55, 65, 75 and 85 for men and women to within 0.05 years.
+
 ## 4.9 — December 5, 2026
 
 **Added**

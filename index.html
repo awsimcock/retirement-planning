@@ -42,6 +42,7 @@ details.mini{margin-top:8px}details.mini>summary{cursor:pointer;font-size:13px;c
 .spendCtl{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:0 0 14px}.spendCtl label{display:block;color:var(--ink);font-weight:600;font-size:15px;margin-bottom:8px}
 .steps{margin-top:12px;padding-top:10px;border-top:1px solid var(--line);display:grid;gap:6px}.stepsH{font-weight:600;font-size:15px}
 .stepRow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:15px}.stepRow .chk{min-height:40px;display:flex;align-items:center;gap:6px}.stepRow input[type=number]{width:96px;min-height:40px;padding:6px 8px}.stepAge{color:var(--mute);font-size:13px;min-width:7em}
+.kv2{margin:10px 0 0;font-size:16px}
 .spendRow{display:grid;grid-template-columns:160px minmax(0,1fr) auto;gap:12px;align-items:center}.spendRow input[type=range]{min-height:44px;padding:0;border:0;background:transparent;accent-color:var(--acc)}
 @media(max-width:600px){.spendRow{grid-template-columns:1fr}}
 .summary{font-size:18px;line-height:1.5;margin:0 0 14px;max-width:80ch}.summary b{color:#fff}
@@ -172,6 +173,7 @@ footer{color:var(--mute);font-size:14px}footer ul{padding-left:20px;margin:0 0 8
 <label><span>Inflation / SS COLA (%)</span><input type="number" step="0.1" data-k="infl"><small class="sug">Suggested 2.4%: Social Security Trustees’ long-run inflation (2026 report)</small></label>
 <label><span>National wage growth (%)</span><input type="number" step="0.1" data-k="wage"><small class="sug">Suggested 3.6%: Trustees’ long-run average wage growth</small></label>
 <label><span>WRS annual adjustment (%)</span><input type="number" step="0.1" data-k="adj"><small class="sug">Suggested 1.6%: 20-year average Core adjustment (2.3% in 2025, 2.1% in 2026)</small></label>
+<label><span>Annuity pricing rate (%)</span><input type="number" step="0.1" data-k="annR"><small class="sug">Suggested 5%: near 2026 corporate bond rates insurers price with; only used to value the WRS pension</small></label>
 <label><span>First year of salary tables</span><input type="number" data-k="startYear"></label>
 </div>
 <label class="chk"><input type="checkbox" data-k="hair"> Model a Social Security trust fund shortfall</label>
@@ -204,6 +206,7 @@ footer{color:var(--mute);font-size:14px}footer ul{padding-left:20px;margin:0 0 8
 <ul class="warns" id="warns"></ul>
 </div>
 <div class="stackp">
+<div class="panel" id="valP"><h2>What the WRS pension is worth</h2><div id="valT"></div><p class="note" id="valN"></p></div>
 <div class="panel"><h2>Who stops when: spending you can sustain</h2><div class="scroll"><table class="mx" id="mxStop"></table></div><p class="note">After-tax $/yr you could spend in today's dollars, keeping retirement savings above zero to the last plan-to age. Each cell moves the two last-work years; WRS and SS start ages stay as entered unless a pension would start before that person stops. Outlined cell = your current plan.</p></div>
 <div class="panel"><h2>Salary impacts</h2><div class="scroll"><table id="salImp"></table></div><p class="note">Change from your current plan. Pension and SS are monthly, before tax, in today's dollars when each starts; sustainable spending is household, after tax.</p></div>
 <div class="panel" id="optP"><h2>WRS payment options</h2><div id="optT"></div><p class="note">ETF option factors (ET-4107) by the member's and spouse's ages when the annuity starts. A 75% or 100% option pops back up to the life amount if the spouse dies within 5 years. 60/180-payment options continue to the spouse only for the rest of the guarantee.</p></div>
@@ -401,6 +404,24 @@ function ssSurv(S,D,y,CP){ /* survivor S after deceased D, annual */
   const early=S.ss.sfra-(sAbs-S.ss.ssBase),red=early>0?.285*early/(S.ss.sfra-720):0;
   return base*(1-red)*(y===sy?12-sAbs%12:12);
 }
+/* What the WRS pension is worth: the cost of buying a similar annuity (same monthly amount, yearly increases and survivor option) when it starts.
+   Survival from SSA's 2023 period life table (2026 Trustees Report), ages 50-119; under 50 extrapolated at about 8% lower mortality per year of age. */
+const QM=[0.005126,0.005496,0.005917,0.006404,0.006923,0.007491,0.008173,0.008938,0.009714,0.010494,0.011337,0.012232,0.013196,0.014229,0.015316,0.016455,0.017574,0.018735,0.019981,0.021366,0.022903,0.024615,0.026504,0.028648,0.031071,0.033802,0.037010,0.041158,0.045461,0.050346,0.055633,0.061757,0.068358,0.075420,0.083364,0.092680,0.103459,0.115502,0.129018,0.143810,0.159458,0.176551,0.195360,0.216286,0.238799,0.262268,0.286291,0.310944,0.332325,0.349036,0.366568,0.384960,0.404252,0.424488,0.445712,0.467998,0.491398,0.515968,0.541766,0.568854,0.597297,0.627162,0.658520,0.691446,0.726018,0.762319,0.800435,0.840457,0.882480,0.926604],QF=[0.003030,0.003288,0.003554,0.003847,0.004172,0.004532,0.004923,0.005365,0.005815,0.006333,0.006923,0.007555,0.008220,0.008881,0.009514,0.010188,0.010880,0.011659,0.012543,0.013581,0.014769,0.016153,0.017705,0.019495,0.021533,0.023846,0.026458,0.029700,0.033135,0.036982,0.041183,0.045959,0.051282,0.057262,0.064107,0.071752,0.080490,0.090566,0.102204,0.115178,0.129176,0.144229,0.160353,0.177635,0.196502,0.216846,0.238750,0.261359,0.283899,0.306491,0.329680,0.353333,0.377300,0.401416,0.425501,0.451031,0.478092,0.506778,0.537185,0.568854,0.597297,0.627162,0.658520,0.691446,0.726018,0.762319,0.800435,0.840457,0.882480,0.926604];
+const LT={};function lx(sex){if(LT[sex])return LT[sex];const q=x=>{const m=QM[x-50],f=QF[x-50];return sex==='m'?m:sex==='f'?f:(m+f)/2};const l=[1];for(let x=50;x<120;x++)l.push(l[l.length-1]*(1-q(x)));return LT[sex]=l}
+function surv(sex,a,t){ /* probability someone exactly age a (fractional) is alive t years later */
+  const l=lx(sex),L=x=>{if(x>=120)return 0;if(x<50){const q50=sex==='m'?QM[0]:sex==='f'?QF[0]:(QM[0]+QF[0])/2;let v=1;for(let y=Math.floor(x);y<50;y++)v/=1-q50*0.92**(50-y);return v}const i=Math.floor(x-50),fr=x-50-i;return l[i]*(1-fr)+(l[i+1]??0)*fr};
+  return L(a+t)/L(a)}
+function lifeExp(sex,a){let e=0;for(let t=0;t<70;t+=1/12)e+=surv(sex,a,t+1/24)/12;return e}
+function annCost(m,adj,rate,opt,a1,s1,a2,s2,two){ /* present value at the start of monthly payments m, rising adj% a year */
+  let pv=0;const v=1+rate/100,g=1+adj/100;
+  for(let k=0;k<12*(120-Math.min(a1,two?a2:a1));k++){const t=k/12,p1=surv(s1,a1,t),p2=two?surv(s2,a2,t):0;let p;
+    if(!two||opt==='life'||opt==='g60'||opt==='g180')p=(opt==='g60'&&k<60)||(opt==='g180'&&k<180)?1:p1;
+    else if(opt==='c75')p=p1+.75*(1-p1)*p2;else if(opt==='r25')p=p1*p2+.75*(p1*(1-p2)+(1-p1)*p2);else p=k<180&&opt==='c180'?1:p1+(1-p1)*p2;
+    if(p<1e-6&&k>180)break;pv+=m*g**Math.floor(t)*p/v**t}
+  return pv}
+function wrsValue(X,O,two,h,rate){const w=X.wr;if(!w||!w.m0||!w.vested)return null;const at=w.sAbs,a1=(at-X.birthAbs)/12,a2=two?(at-O.birthAbs)/12:0,s1=X.p.sex||'u',s2=two?(O.p.sex||'u'):'u';
+  const r=rate??(+h.annR||5),opt=X.opt||X.p.opt;
+  return{a1,a2,opt,cost:annCost(w.m0,+h.adj||0,r,opt,a1,s1,a2,s2,two),lo:annCost(w.m0,+h.adj||0,r+1,opt,a1,s1,a2,s2,two),hi:annCost(w.m0,+h.adj||0,r-1,opt,a1,s1,a2,s2,two),e1:lifeExp(s1,a1),e2:two?lifeExp(s2,a2):0,rate:r,sy:w.sy}}
 function acCertPay(X,O,y,two){const w=X.wr;if(!w||!w.acCert)return 0;const lo=Math.max(y*12,w.sAbs),hi=Math.min((y+1)*12,w.sAbs+w.acN);if(hi<=lo)return 0;return(y<=X.deathY||(two&&y<=O.deathY))?w.acCert*(hi-lo):0}
 function wrsPay(X,O,y,two){
   const w=X.wr;if(!w||!w.m0||y<w.sy)return 0;
@@ -458,10 +479,10 @@ function sustainable(S,o={}){let lo=0,hi=Math.max(400000,S.h.spend*4);for(let k=
 
 /* ---------- state ---------- */
 /* Suggested defaults: published long-run figures, kept separate from sample data (see README, 'Suggested defaults') */
-const SUG_H={infl:2.4,wage:3.6,adj:1.6,rW:6,rR:5,survSpend:70,hairY:2033,hairP:78},SUG_P={raise:3,plan:95,mpRate:14.4,mpInt:5,acRate:5};
-const PA={name:'You',by:1975,bm:6,plan:95,stop:2037,wrsOn:true,wrsA:65,wrsM:0,ssA:67,ssM:0,sal0:95000,raise:3,savePct:10,saveMode:'pct',saveAmt:15000,save2:false,matchPct:0,cat:'gen',hire:2025,pre:0,post:1,past:'88000',opt:'c100',mpBal:0,mpRate:14.4,mpInt:5,acBal:0,acAmt:0,acRate:5,acPay:'life',acN:120,acLumpA:65,wrsAuto:true,wrsRet:false,wrsCur:0,wrsFloor:0,wrsRetY:0,hist:'',sal:{},bday:15};
+const SUG_H={annR:5,infl:2.4,wage:3.6,adj:1.6,rW:6,rR:5,survSpend:70,hairY:2033,hairP:78},SUG_P={raise:3,plan:95,mpRate:14.4,mpInt:5,acRate:5};
+const PA={name:'You',by:1975,bm:6,plan:95,stop:2037,wrsOn:true,wrsA:65,wrsM:0,ssA:67,ssM:0,sal0:95000,raise:3,savePct:10,saveMode:'pct',saveAmt:15000,save2:false,matchPct:0,cat:'gen',hire:2025,pre:0,post:1,past:'88000',opt:'c100',mpBal:0,mpRate:14.4,mpInt:5,acBal:0,acAmt:0,acRate:5,acPay:'life',acN:120,acLumpA:65,wrsAuto:true,sex:'u',wrsRet:false,wrsCur:0,wrsFloor:0,wrsRetY:0,hist:'',sal:{},bday:15};
 const PB={...PA,name:'Spouse',by:1977,bm:9,plan:95,stop:2039,wrsOn:false,ssA:67,sal0:72000,raise:3,savePct:8,hire:2012,post:0,past:'',opt:'life',sal:{}};
-const HD={startYear:NOW,bal:450000,contrib:6000,rW:6,rR:5,spend:90000,survSpend:70,tax:15,incTax:20,othAmt:0,othY:NOW,othEnd:0,othInf:true,infl:2.4,wage:3.6,adj:1.6,hair:false,hairY:2033,hairP:78,two:true,preTax:100,ownA:50,st1On:false,st1Y:'',st1P:80,st2On:false,st2Y:'',st2P:65};
+const HD={startYear:NOW,bal:450000,contrib:6000,rW:6,rR:5,spend:90000,survSpend:70,tax:15,incTax:20,othAmt:0,othY:NOW,othEnd:0,othInf:true,infl:2.4,wage:3.6,adj:1.6,hair:false,hairY:2033,hairP:78,two:true,preTax:100,ownA:50,annR:5,st1On:false,st1Y:'',st1P:80,st2On:false,st2Y:'',st2P:65};
 function sampleHist(by,lo,hiR){const L=[];for(let y=by+22;y<NOW;y++){const r=Math.min(hiR,lo+(y-by-22)*0.05);L.push(y+', '+Math.round(AWI[Math.min(y,2025)]*r*(y>2025?1.04:1)))}return L.join('\n')}
 function fresh(){return{h:{...HD},a:{...PA,sal:{},hist:sampleHist(1975,.5,1.3)},b:{...PB,sal:{},hist:sampleHist(1977,.45,.95)},sample:true,view:'a'}}
 const KEY='wrs-ss-couple.v1';let S;
@@ -492,6 +513,7 @@ function personHTML(id){const P=`data-p="${id}"`;return `
 <label><span>Birth year</span><input type="number" ${P} data-k="by"></label>
 <label><span>Birth month (1–12)</span><input type="number" ${P} data-k="bm" min="1" max="12"></label>
 <label><span>Birth day (1–31)</span><input type="number" ${P} data-k="bday" min="1" max="31"></label>
+<label><span>Sex, for life expectancy</span><select ${P} data-k="sex"><option value="u">Not set (average)</option><option value="f">Female</option><option value="m">Male</option></select><small class="sug">Only used to value the WRS pension</small></label>
 <label><span>Last year working</span><input type="number" ${P} data-k="stop" min="${NOW}"><small class="sug stopMsg" id="stopMsg-${id}">This year or later. Already retired? Use this year and set its months worked to 0.</small></label></div>
 <h3>Social Security claimed at age</h3><div class="row"><label><span>Years (62–70)</span><input type="number" ${P} data-k="ssA" min="62" max="70"></label><label><span>+ months</span><input type="number" ${P} data-k="ssM" min="0" max="11"></label></div>
 <div class="wrsOnly wrsCalc"><h3>WRS pension starts</h3><label class="chk"><input type="checkbox" ${P} data-k="wrsAuto"> Right after the last year working</label><p class="hint" id="wrsAutoTxt-${id}" style="margin-top:0"></p><div class="row wrsManual"><label><span>At age (years)</span><input type="number" ${P} data-k="wrsA"></label><label><span>+ months</span><input type="number" ${P} data-k="wrsM" min="0" max="11"></label></div></div>
@@ -645,6 +667,7 @@ async function makeReport(){
   h2('Headline results');
   kv([...document.querySelectorAll('#kpis .kpi')].map(k=>[k.querySelector('b').textContent,k.querySelector('.kv').textContent+' - '+k.querySelector('small').textContent]),['Result','Value']);
   para($('#kpiNote').textContent);
+  {const vt=$('#valT table');if(vt&&!$('#valP').hidden){need(40);para('What the WRS pension is worth',11);tbl({head:[[...vt.querySelectorAll('thead th')].map(t=>t.textContent)],body:[...vt.querySelectorAll('tbody tr')].map(r=>[...r.children].map(c=>c.textContent))});para($('#valT .kv2').textContent+' '+$('#valN').textContent,8)}}
   for(const[id,title,leg]of[['#f1',"Household income after tax, today's dollars",true],['#f2',"Retirement savings balance, today's dollars",false]]){
     const im=await svgPng(document.querySelector(id+' svg'),light),w=CW,hh=w*im.H/im.W;need(hh+40);h2(title);
     if(leg){doc.setFontSize(8);doc.setFont('helvetica','normal');let x=M;const L=[['wa',`${names[0]} WRS`],['wb',`${names[1]||''} WRS`],['sa',`${names[0]} SS`],['sb',`${names[1]||''} SS`],['pay','Paycheck'],['wd','From retirement savings'],['oth','Other']].filter(l=>two||!['wb','sb'].includes(l[0]));
@@ -710,7 +733,7 @@ const c1=chart('#f1','bar'),c2=chart('#f2','line');
 let pend=0,slow=0;
 function sched(){if(pend)return;pend=requestAnimationFrame(()=>{pend=0;try{render()}catch(e){$('#warns').innerHTML='<li class="bad">Something in the inputs couldn’t be calculated. Check the dates.</li>';console.error(e)}save()});clearTimeout(slow);slow=setTimeout(()=>{try{renderSlow()}catch(e){console.error(e)}},250)}
 const endBal=R=>{const l=R.out[R.out.length-1];return l.bal/l.F};
-const fy=(R,y)=>(1+R.h.infl/100)**(y-R.h.startYear);
+const v0r=x=>+x.toFixed(1),fy=(R,y)=>(1+R.h.infl/100)**(y-R.h.startYear);
 function render(){
   const C=clean(),R=calc(C),{A,B,out,P:PP,two}=R,names=[A.p.name,B.p.name],NN=PP.map(X=>X.p.name),warn=PP.flatMap(X=>X.warn);
   tabs();
@@ -808,6 +831,19 @@ function renderSlow(){
     for(const[label,ov]of vs){const o={[id]:ov},R=calc(C,o),m={A:mon(R,'A'),B:mon(R,'B')},d=X==='A'?['A','B']:['B','A'];
       rows+=`<tr><td>${esc(p.name)}: ${label}</td><td>${C[id].wrsOn?sg(m[X].w-b0[X].w):'—'}</td><td>${sg(m.A.s-b0.A.s+(two?m.B.s-b0.B.s:0))}</td><td>${sg(endBal(R)-endBal(base),k$)}</td><td>${sg(sustainable(C,o)-susB,k$)}</td></tr>`}}
   $('#salImp').innerHTML=`<thead><tr><th>Change</th><th>Their WRS /mo</th><th>Household SS /mo</th><th>Retirement savings at end</th><th>Sustainable /yr</th></tr></thead><tbody>${rows}</tbody>`;
+  /* WRS pension value */
+  {const R=base,{A,B}=base,PP=base.P,pp=PP.map(X=>[X,wrsValue(X,X===A?B:A,two,C.h)]).filter(([,v])=>v);$('#valP').hidden=!pp.length;
+   if(pp.length){const tot=pp.reduce((s,[,v])=>s+v.cost/fy(R,v.sy),0);
+    $('#valT').innerHTML=`<div class="scroll"><table><thead><tr><th></th>${pp.map(([X])=>`<th>${esc(X.p.name)}</th>`).join('')}</tr></thead><tbody>
+<tr><td>Starts</td>${pp.map(([X,v])=>`<td>${X.wr.ret?'Already paid, valued now':MON[X.wr.smi]+' '+v.sy}, age ${v.a1.toFixed(1)}</td>`).join('')}</tr>
+<tr><td>Monthly at start, nominal</td>${pp.map(([X])=>`<td>${d0(X.wr.m0)}</td>`).join('')}</tr>
+<tr><td>Option</td>${pp.map(([X,v])=>`<td>${esc(OPTN[v.opt])}</td>`).join('')}</tr>
+<tr><td>Life expectancy at start</td>${pp.map(([X,v])=>`<td>${v.e1.toFixed(1)} yrs${two?`; ${esc((X===A?B:A).p.name)} ${v.e2.toFixed(1)}`:''}</td>`).join('')}</tr>
+<tr><td><b>Cost to buy a similar annuity at start</b></td>${pp.map(([,v])=>`<td><b>${k$(v.cost)}</b></td>`).join('')}</tr>
+<tr><td><b>In today's dollars</b></td>${pp.map(([,v])=>`<td><b>${k$(v.cost/fy(R,v.sy))}</b></td>`).join('')}</tr>
+<tr><td>Range, pricing at ${v0r(pp[0][1].rate+1)}% to ${v0r(pp[0][1].rate-1)}%, today's $</td>${pp.map(([,v])=>`<td>${k$(v.lo/fy(R,v.sy))} – ${k$(v.hi/fy(R,v.sy))}</td>`).join('')}</tr>
+</tbody></table></div><p class="kv2">${pp.length>1?`Together about <b>${k$(tot)}</b> in today's dollars, `:`About <b>${k$(tot)}</b> in today's dollars, `}next to ${k$(+C.h.bal||0)} in retirement savings today.</p>`;
+    $('#valN').innerHTML=`An estimate of what an insurer would charge for the same monthly amount, the same ${C.h.adj}% yearly increase and the same survivor option, at a ${pp[0][1].rate}% pricing rate (set under Economic assumptions). Survival uses SSA's 2023 period life table${PP.some(X=>!X.p.sex||X.p.sex==='u')?', averaged for male and female where sex isn’t set (Dates)':''}. Real insurers usually charge more, since buyers of annuities live longer than average and prices include costs, so treat this as a floor. It leaves out the pop-up if a spouse dies first, any guarantee of future increases (WRS increases aren't guaranteed, but payments never drop below the floor), and taxes.`}}
   /* WRS options */
   let ot='';for(const[id,X]of[['a','A'],['b','B']].slice(0,ids.length)){const x=base[X];if(!x.wr)continue;const O=base[X==='A'?'B':'A'];if(x.wr.ret){ot+=`<h3>${esc(x.p.name)} — already retired</h3><p class="note">Receiving ${esc(OPTN[x.opt])} since ${x.wr.retY}. The option can't be changed after payments start.</p>`;continue}
     let r='';for(const[v,t]of OPTS.filter(o=>two||['life','g60','g180'].includes(o[0]))){const R=calc(C,{[id]:{opt:v}}),w=R[X].wr,m=w.m0/fy(R,w.sy),sv=v==='c75'||v==='r25'?.75:v==='c100'||v==='c180'?1:0;

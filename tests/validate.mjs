@@ -12,7 +12,7 @@ if (start < 0 || end < 0) throw new Error('engine markers not found in index.htm
 let code = html.slice(start, end)
   .replace(/try\{S=JSON\.parse\(localStorage\.getItem\(KEY\)\|\|'null'\)\}catch\(e\)\{S=null\}/, 'S=null;')
   .replace(/function save\(\)\{[^}]*\}[^}]*\}\}/, 'function save(){}');
-const E = new Function(code + '\nreturn {wrsPay,stepMul,defLimit,saveFor,ULT,ult,rmdAge,AWI,TM,COLA,OF,G60,G180,MPF,awi,tmax,qc,cola,cpMaker,fraM,sfraM,optFactor,lin,person,link,calc,sustainable,salRows,PA,PB,HD,ssOwn,ssSp,ssSurv};')();
+const E = new Function(code + '\nreturn {lifeExp,annCost,surv,wrsPay,stepMul,defLimit,saveFor,ULT,ult,rmdAge,AWI,TM,COLA,OF,G60,G180,MPF,awi,tmax,qc,cola,cpMaker,fraM,sfraM,optFactor,lin,person,link,calc,sustainable,salRows,PA,PB,HD,ssOwn,ssSp,ssSurv};')();
 
 let pass = 0, fail = 0; const fails = [];
 const near = (a, b, tol) => Math.abs(a - b) <= tol;
@@ -216,6 +216,18 @@ check('Money purchase sample at 5% ($29,521 x age-55 factor)', +(29521 * E.lin(E
   [A, B] = mk({ opt: 'g60' }, { adj: 0 }, 68);
   check('Retired, 60 guaranteed: beneficiary paid through the guarantee', E.wrsPay(A, B, 2028, true), 24000, 0.01, ET4107);
   check('Retired, 60 guaranteed: nothing after it ends', E.wrsPay(A, B, 2029, true), 0, 0.01, ET4107);
+}
+// Pension value: SSA 2023 period life table reproduces SSA's published life expectancies; annuity cost behaves as it should
+{
+  const LT = 'SSA period life table 2023 (2026 Trustees Report)';
+  for (const [sex, age, e] of [['m', 55, 25.73], ['m', 65, 18.12], ['m', 75, 11.42], ['m', 85, 6.04], ['f', 55, 29.01], ['f', 65, 20.66], ['f', 75, 13.10], ['f', 85, 7.02]])
+    check(`Life expectancy ${sex === 'm' ? 'male' : 'female'} ${age}`, E.lifeExp(sex, age), e, 0.05, LT);
+  const life = E.annCost(1000, 0, 0, 'life', 65, 'm', 0, 'u', false);
+  check('Annuity at 0% interest, no increases = $1,000 x 12 x life expectancy', life / 12000, E.lifeExp('m', 65), 0.05, 'actuarial identity');
+  const lifeC = E.annCost(1000, 0, 5, 'life', 65, 'm', 62, 'f', true), j100 = E.annCost(1000, 0, 5, 'c100', 65, 'm', 62, 'f', true), j75 = E.annCost(1000, 0, 5, 'c75', 65, 'm', 62, 'f', true);
+  check('Joint 100% costs more than joint 75%, which costs more than life only', j100 > j75 && j75 > lifeC, true, 0, 'model rule');
+  check('A 1.6% yearly increase raises the cost', E.annCost(1000, 1.6, 5, 'life', 65, 'm', 0, 'u', false) > E.annCost(1000, 0, 5, 'life', 65, 'm', 0, 'u', false), true, 0, 'model rule');
+  check('60 payments guaranteed at 0%: at least 60 x $1,000', E.annCost(1000, 0, 0, 'g60', 95, 'm', 0, 'u', false) >= 60000, true, 0, 'model rule');
 }
 // Option tables are monotonic (sanity on transcription)
 for (const k in E.OF) { let bad = 0; E.OF[k].forEach((row, j) => row.forEach((v, i) => { if (i && v > row[i - 1]) bad++; if (j && v < E.OF[k][j - 1][i]) bad++ })); check(`Option table ${k} monotonic`, bad, 0, 0, ET4107); }
