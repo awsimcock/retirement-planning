@@ -89,6 +89,15 @@ Additional contributions are optional after-tax money you add to your own WRS ac
 Additional contributions are counted on top of your other retirement savings. If you'd move money from your 457 or IRA instead, lower your saved % or extra savings to match. Payouts are taxed at your flat rate, which overstates tax a little, since the after-tax money you put in comes back tax-free.
 
 
+### Which payment option pays the most
+
+The **WRS payment options** panel compares every option for each person in two ways and stars the highest in each column:
+
+- **Paid through plan-to ages:** total WRS paid to the household, in today's dollars, if each of you lives exactly to your plan-to age. This depends heavily on who dies first. Life only wins when the member outlives the spouse; survivor options win when the member dies first by enough years.
+- **Life-table value:** the cost of buying the same payments at the annuity pricing rate, averaged over how long people your ages actually live (SSA 2023 life table). This counts the chance that either of you dies early or lives long.
+
+The savings-at-end column still shows how each option plays out in the full plan. A star is not a recommendation: health, other income (such as the survivor's Social Security) and how much the survivor would need all matter. Try a shorter plan-to age for either person to see how the ranking shifts.
+
 ### What the WRS pension is worth
 
 The results tab has a **What the WRS pension is worth** panel. For each person it estimates what an insurer would charge, on the day the pension starts, for an annuity that pays the same: the same monthly amount, the same yearly increase (the WRS annual adjustment under Economic assumptions) and the same survivor option, including guarantee periods. It shows the cost at the start date, the same amount in today's dollars, a range for pricing rates one point either side, and the household total next to your retirement savings.

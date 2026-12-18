@@ -2,6 +2,11 @@
 
 What's changed in the WRS Retirement Calculator, newest first. ← [Back to the guide](guide.html)
 
+## 5.1 — December 18, 2026
+
+**Added**
+- **Which option pays the most.** The WRS payment options panel now shows, for every option, the total paid to the household through both plan-to ages and its life-table value (the cost of buying the same payments, averaged over SSA life expectancies), both in today's dollars. The highest in each column, including savings at end, is starred, and a short summary names which option comes out ahead each way and why they can differ.
+
 ## 5.0 — December 9, 2026
 
 **Added**
