@@ -1,8 +1,8 @@
 # language: en
 # Validation tests for the WRS Retirement Calculator, written as Gherkin.
 #
-# This file documents every check in tests/validate.mjs (225 in all) in plain
-# language: what is set up, what is calculated, and the published number it must
+# This file documents every check in tests/validate.mjs in plain
+# language: what is set up, what is calculated, and the expected result it must
 # match. tests/validate.mjs is the runner; this file is the readable spec. When a
 # check is added or changed there, update the matching scenario here.
 #
@@ -315,15 +315,15 @@ Feature: Retirement calculator matches published WRS, Social Security and IRS ru
 
     Scenario: 120-month annuity certain on $100,000
       Given $100,000 in additional contributions and no inflation
-      When it is paid as a 120-month annuity certain at ETF's 5% assumed rate
-      Then the monthly payment is $1,060.66
+      When it is paid as a 120-month annuity certain using ETF's $10.55 per $1,000
+      Then the monthly payment is $1,055.00
 
   Rule: The WRS annuity starts right after the last month worked, but not before the minimum age
 
     Scenario Outline: <case>
       Given a General member born March <born> with 20 years of service
       And their last year working is <stop> with <months> months worked
-      And "Right after the last year working" is ticked
+      And "Right after WRS-covered work" is ticked
       Then the annuity starts <starts>
       Examples:
         | case                         | born | stop | months | starts                    |
@@ -520,7 +520,7 @@ Feature: Retirement calculator matches published WRS, Social Security and IRS ru
       Then the most you can start spending is higher with the step than without it
 
   # ---------------------------------------------------------------- data entry sanity
-  Rule: ETF option factor tables were transcribed correctly
+  Rule: ETF option factor tables follow the expected ordering
 
     # Within each table, factors only ever move one way along a row and the
     # other way down a column, as in ETF's printed tables.
@@ -532,3 +532,73 @@ Feature: Retirement calculator matches published WRS, Social Security and IRS ru
         | c100   | Joint & survivor 100%             |
         | c180   | J&S 100% + 180 payments guaranteed|
         | r25    | J&S reduced 25% on first death    |
+
+  Rule: WRS comparisons use the applicable dates, amounts and payment method
+
+    Scenario: Compare all regular options
+      Given the three member and survivor age pairs on page 9 of ET-4117
+      Then all seven monthly payments per pair match the published examples within a cent
+      And a $1,010 money purchase benefit can win life only while formula wins 180 guaranteed at $968
+      And protective conversion ages depend on service while additional life contributions use actual age
+      And for ages 65/65 through 80/81 the first-death reduction wins the modeled household total
+
+    Scenario: Establish service and interest
+      Given covered work stops before private employment ends
+      Then private employment does not delay the pension
+      And with four years of service a June 2011 hire vests and a July hire does not
+      And a missing or fractional 2011 month needs clarification
+      And balances earn full-year interest while deferred and prorated interest in the start year
+      And all 14 annuity-certain amounts match ET-4117 page 10
+
+    Scenario: Decide when a quote is required
+      Given the 2026 and 2027 payment thresholds
+      Then a monthly payment is possible at the minimum and requires a lump-sum quote below it
+      And the optional lump-sum warning changes at the upper threshold
+      And a pre-retirement death prompts for the applicable active, special or inactive payment
+      And the quote is deposited once without duplicating unpaid additional contributions
+
+    Scenario: Compare plans that depend on a quoted payment
+      Given a $42,000 quote for 2027 or a death benefit based on inactive status
+      When a trial changes covered earnings or extends covered work
+      Then the old amount is excluded and spending is unavailable while a new quote is needed
+      And an eligible monthly annuity may replace the need for a quote
+      And private work, another member's work and Social Security claim changes preserve applicable quotes
+      And the original plan remains unchanged
+
+    Scenario: Value payments after retirement
+      Then negative adjustments respect the Core floor
+      And ordinary joint options increase only within the five-year window
+      And the 180-guaranteed joint and first-death reduction options follow their separate rules
+      And guarantees count only remaining months, including partial and expired terms
+      And a separate $10,000 lump sum adds $8,000 after 20% tax
+
+  Rule: Social Security follows the earnings record available at payment
+
+    Scenario: Apply eligibility separately to each record
+      Then 36 and 39 credits pay no own benefit and 40 allow payment from the qualifying quarter
+      And 36 credits can still allow a spouse payment or a survivor benefit after death at 58
+      And early claims by both worker and survivor yield about 79.6% of PIA in the age-62 example
+
+    Scenario: Recompute each January
+      Given the same earnings through 2026 and different later earnings
+      Then both plans pay the spouse $502 monthly in 2026 and the worker $1,234 monthly in 2027
+      And no credits accrue after death
+
+  Rule: Household income, withdrawals and spending reconcile
+
+    Scenario: Track contributions and balances by owner
+      Then required WRS contributions reduce take-home pay by $5,800 in the covered 2027 example
+      And the $100,000 retiree owes $3,773.58 at 73 and 74 with no growth or spending
+      And annual cash flows and the three closing balances reconcile within a cent
+
+    Scenario: Only the older owner is due a distribution
+      Given ages 73 and 69 with $100,000, 70% pre-tax split 80/20, no growth or spending and 20% tax
+      Then the older owner withdraws $2,113.21 and the younger withdraws zero
+      And $422.64 goes to tax, leaving balances of $53,886.79, $14,000 and $31,690.57
+      And the surviving younger owner holds $67,886.79 pre-tax with no distribution next year
+
+    Scenario: Determine the spending period and maximum
+      Then June retirement needs six months of spending and a sole earner's death ends pay
+      And $10 million after tax at zero growth and inflation supports $500,000 for 20 years
+      And different starting guesses agree, $499,999 lasts and $500,001 fails
+      And missing retirement years, zero spending exposure and incomplete benefits return no maximum

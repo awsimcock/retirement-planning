@@ -10,6 +10,8 @@ Nothing you type or import leaves your browser. There is no server, no tracking 
 
 > **Not in WRS?** Untick "Earns a WRS pension" for each person and the calculator works as a plain Social Security and retirement savings planner. The WRS inputs and results drop out, and everything else works the same.
 
+**Two-person plans** assume you meet Social Security's relationship requirements for spousal and survivor benefits. If you don't, the plan may overstate your income. Age, filing and work-record requirements still apply. A joint WRS option assumes the other person is your named survivor. Confirm the designation, consent and [non-spouse age restrictions](https://etf.wi.gov/retirement/applying-retirement/annuity-payment-options/who-can-be-named-survivor) with ETF.
+
 ## What it does
 
 - Keeps three dates separate for each person: the last year you work, the month your WRS pension starts, and the month you claim Social Security.
@@ -34,7 +36,7 @@ The calculator has two tabs: **1 · Enter your information** (where it opens) an
 
 1. **Clear the sample numbers.** "Save, load and share" is the first box, and it's always open. Press "Clear sample data" to start with blank amounts, "Reset to sample" to bring the examples back, or "Open scenario file" to load one you saved. Once you've entered your own numbers, both clear and reset ask for a second click so you don't lose them by accident.
 1. **Choose one or two people.** Tick "Include a spouse or partner" to plan as a couple.
-2. **Enter the dates for each person.** Add the birth date and plan-to age, then the last year working (this year or later; if you've already retired, use this year and set its months worked to 0) and the Social Security claim age. The WRS pension starts right after the last year working unless you untick that and choose a later age.
+2. **Enter the dates for each person.** Add the birth date and plan-to age, then the last year working (this year or later; if you've already retired, use this year and set its months worked to 0) and the Social Security claim age. The WRS pension starts after the last paid month marked WRS-covered unless you untick that and choose a later age.
 3. **Fill in the salary table.** Grey numbers are projections; type over any year. Set the months worked in the final year. Choose how each person saves: a **percent of pay**, a **set amount per year** (in today's dollars, rising with inflation), or the **IRS maximum each year**. The IRS maximum uses the 2026 and 2027 published limits for 401(k), 403(b) and governmental 457 plans, including age-50 and age 60–63 catch-ups, and rises with inflation after that. You can tick "Max two plans" for a 457 plus a 403(b) or 401(k). Employer match is a separate input, and the table's Saved column shows each year's total.
 4. **Set up WRS.** Enter the category, first WRS year, service before 2000 and since, best past earnings years and payment option.
 5. **Import Social Security earnings.** Drop in the XML file, or paste "year, amount" lines.
@@ -47,17 +49,19 @@ At the top of the results tab, **"Try a different spending level"** lets you typ
 
 Below it, **"Spend less later"** lets you plan to spend less as you get older and travel less. Tick a step, pick the year it starts (each person's age that year is shown next to it), and set the share of your starting spending to keep, for example 80% from age 75 and 65% from age 85. When you tick a step with no year, it fills in 10 or 20 years after the first person stops working. The latest step that has started applies, and it combines with the "after one of you dies" share. "Use the most that lasts" then finds the highest *starting* spending that still lasts with those cuts, so planning to slow down later lets you spend more in the early years. The steps show in the summary and the PDF report.
 
-Each person's tile shows their pension and Social Security per month **before tax**, with an after-tax amount underneath at your retirement tax rate. Every label says whether an amount is before or after tax: the income chart, spending and "most that lasts" are after tax, while the tiles, the salary impacts table and the year-by-year table (except the paycheck column) are before tax.
+Each person's tile shows their pension and Social Security per month **before tax**, with an after-tax amount underneath at your retirement tax rate. Every label says whether an amount is before or after tax: the income chart, spending and "most that lasts" are after tax, while the tiles, the salary impacts table and the year-by-year table (except take-home pay and net lump sums) are before tax.
 
 **Today's dollars vs. ETF's numbers.** ETF's benefit estimates and calculators show *nominal* dollars, the actual amount on the check in the year it starts. This calculator divides every future amount by inflation to show it in today's buying power, so the same pension looks smaller here. The note under the tiles lists each person's nominal starting WRS and Social Security amounts so you can compare them with an ETF estimate, and the WRS formula and Social Security tables show both. SSA's own statement estimates are already roughly in today's dollars.
 
-Start with the "Your spending" tile: **Lasts ✓** means your entered spending holds up through the last plan-to age, and it shows how much retirement savings would be left. The summary also gives the most you could spend while still lasting, which spends retirement savings down to zero by then.
+Start with the "Your spending" tile: **Lasts ✓** means your entered spending holds up through the last plan-to age, and it shows how much retirement savings would be left. The summary also gives the most you could spend while still lasting under your assumptions. An earlier shortfall can limit spending even if later income rebuilds savings. This estimate does not give a probability of success. The savings tile shows the balance at the end of the first retirement year.
 
 ## WRS payout options and additional contributions
 
 ### How the pension can be paid
 
-At retirement you choose one payment option for your WRS annuity. The calculator applies ETF's actual option factors for each choice, using both your age and your spouse's age when the annuity starts.
+At retirement you choose one payment option for your WRS annuity. The calculator converts formula and money purchase amounts separately for each option and uses the larger payment. For formula conversion the member age is capped at 62 for general and teacher plans or at 53 or 54 for protective plans. Money purchase and additional life payments use actual age. Joint factors also use the named survivor's age. Enter a positive money purchase balance to enable that comparison.
+
+Full years earn the selected interest rate on the opening balance, including years after covered work. The commencement year uses 5% prorated through the preceding month. A 2011 hire with fewer than five years of service needs the first employment month to resolve the July 1 cutoff. Clear WRS coverage on private employment rows so later private work does not defer the pension.
 
 | Option | What you get | What a surviving spouse gets |
 | --- | --- | --- |
@@ -68,9 +72,13 @@ At retirement you choose one payment option for your WRS annuity. The calculator
 | J&S 100% with 180 guaranteed | About the same as 100% | 100% for their life; payments continue to a beneficiary until 180 have been made |
 | J&S reduced 25% | More than the 100% option | Payment drops by a quarter at the first death, whoever dies first |
 
-If your spouse dies within 5 years of the start date, the 75% and 100% options go back up to the life-only amount. The "WRS payment options" table shows every choice side by side: your monthly amount, the survivor's amount and household retirement savings at the end.
+If your named survivor dies within five years, the plain 75% and 100% options return to the life-only amount. The 100% option with 180 guaranteed remains at the elected amount. Existing annuities use January of the entered start year to estimate remaining guarantees.
 
-**Small pensions:** ETF has a minimum and maximum for monthly payments. [In 2026, the minimum amount is $278 and the maximum amount is $577](https://etf.wi.gov/retirement/planning-retirement/annuity-payment-options). Below the minimum, ETF pays a one-time lump sum. Between the two, you can choose a lump sum or monthly payments. Above the maximum, it's monthly only. The calculator warns you when your pension falls in either range, comparing in today's dollars.
+**Small pensions.** The nominal life-only [ETF thresholds](https://etf.wi.gov/retirement/applying-retirement/annuity-payment-options) are $278 and $577 for 2026 and $289 and $601 for 2027. Later years use an inflation estimate. The calculator uses monthly payments when optional. Below the minimum, enter the required net lump sum for the start year in **One-time ETF payments**.
+
+**Death before the pension starts.** A future annuity election does not apply. For a surviving household member, enter the net payment expected the following year, including any unpaid additional contributions. Enter zero only if the household receives nothing. [ETF’s death benefit guide](https://etf.wi.gov/publications/et6101/direct) distinguishes active and inactive accounts. Active accounts include employer contributions and may qualify for a larger special benefit after minimum retirement age. Inactive accounts exclude employer contributions.
+
+The calculator cannot derive these net payments from a combined balance. It withholds results until needed inputs are provided. Enter nominal after-tax deposits and avoid duplicating any separate additional-contribution lump sum. Recheck quotes after changing salary, stop dates or longevity. When a stop-year or salary comparison changes the member’s WRS-covered work, the calculator cannot reuse a one-time quote. If the comparison still needs a quote, the grid shows a dash and the salary table shows “Unavailable.” Other household members’ quotes are unaffected.
 
 ### Additional contributions
 
@@ -83,8 +91,8 @@ Additional contributions are optional after-tax money you add to your own WRS ac
 **In the calculator** (WRS section → "Additional contributions"), enter your current balance, how much you'll add each year while working, the interest rate, and how you want it paid:
 
 - **Monthly for life:** converted with ETF's money purchase age factor, paid in the same option as your pension (so a 100% joint and survivor option covers it too), and adjusted each year like the pension.
-- **Monthly for a set number of months (24–180):** a fixed payment using WRS's 5% assumed rate. If you die first, it continues to your spouse until the months run out.
-- **Lump sum:** added to your retirement savings at the age you choose.
+- **Monthly for a set number of months (24–180):** a fixed payment using 5% effective annual interest, rounded to cents per $1,000. If you die first, it continues to your spouse until the months run out.
+- **Lump sum:** added to after-tax savings after the flat tax at the age you choose, no earlier than leaving WRS work.
 
 Additional contributions are counted on top of your other retirement savings. If you'd move money from your 457 or IRA instead, lower your saved % or extra savings to match. Payouts are taxed at your flat rate, which overstates tax a little, since the after-tax money you put in comes back tax-free.
 
@@ -93,7 +101,7 @@ Additional contributions are counted on top of your other retirement savings. If
 
 The **WRS payment options** panel compares every option for each person in two ways and stars the highest in each column:
 
-- **Paid through plan-to ages:** total WRS paid to the household, in today's dollars, if each of you lives exactly to your plan-to age. This depends heavily on who dies first. Life only wins when the member outlives the spouse; survivor options win when the member dies first by enough years.
+- **Paid through plan-to ages:** total WRS paid to the household, in today's dollars, if each of you lives exactly to your plan-to age. This depends heavily on who dies first. The winner depends on both lifetimes and the option factors.
 - **Life-table value:** the cost of buying the same payments at the annuity pricing rate, averaged over how long people your ages actually live (SSA 2023 life table). This counts the chance that either of you dies early or lives long.
 
 The savings-at-end column still shows how each option plays out in the full plan. A star is not a recommendation: health, other income (such as the survivor's Social Security) and how much the survivor would need all matter. Try a shorter plan-to age for either person to see how the ranking shifts.
@@ -144,10 +152,11 @@ Each suggestion is also shown in small print under its input. Revisit them each 
 Pre-tax retirement accounts (457, 403(b), 401(k), traditional IRA) have required minimum distributions. Set "Pre-tax share of retirement savings" in the household section. For a couple, also set how much of it is in the first person's name.
 
 - **When they start:** age 73 if born 1951–1959, and 75 if born in 1960 or later (SECURE 2.0).
-- **How much:** each year's RMD is the pre-tax balance divided by the [IRS Uniform Lifetime Table](https://www.irs.gov/publications/p590b) factor for that age, for example 26.5 at 73.
-- **On the chart:** tick "Show required minimum distributions" under the income chart to add a yellow line for each year's RMD after tax. Where it rises above the purple retirement-savings bar, the RMD forces a bigger withdrawal than you need.
-- **In the results:** an RMD column in the year-by-year table, and a sentence in the summary saying when they start and how much extra tax they cause in years when they're more than you need. Any distribution beyond what you need is taxed at your flat rate, and the rest goes back into retirement savings.
-- **Taxes on withdrawals:** only the pre-tax share of each withdrawal is taxed. Roth and taxable money comes out tax-free.
+- **How much:** each owner's RMD is their prior year-end pre-tax balance divided by the [IRS Uniform Lifetime Table](https://www.irs.gov/publications/p590b) factor for that age, for example 26.5 at 73.
+- **On the chart** the yellow line shows required distributions after tax. Spending withdrawals include other accounts, so compare the RMD against each owner's pre-tax withdrawals.
+- **In the results** each owner's excess distribution is taxed and reinvested outside pre-tax savings. The survivor inherits remaining pre-tax savings.
+- **Taxes on withdrawals** follow current balances. Withdrawals draw proportionately from both pre-tax accounts and other savings. The initial pre-tax percentage also applies to new savings. Employee savings and matches go to the worker, extra household contributions follow the ownership split, and income surpluses go to after-tax savings.
+
 - **Your WRS pension:** the annuity already meets its own distribution rules, so only your other pre-tax accounts are affected.
 - **Not modeled:** the still-working exception for a current employer's plan, the April 1 first-year deadline, the joint table for a spouse more than 10 years younger, and qualified charitable distributions.
 
@@ -175,28 +184,30 @@ Inflation is one fixed rate for every year, with no high-inflation stretches. A 
 
 The calculator applies published WRS rules ([ET-4107](https://etf.wi.gov/publications/et4107), [ET-4117](https://etf.wi.gov/publications/et4117), [ET-8901](https://etf.wi.gov/publications/et8901)) and Social Security rules and figures ([SSA wage index](https://www.ssa.gov/oact/cola/AWI.html), [2027 COLA fact sheet](https://www.ssa.gov/cola/factsheets/2027.html)). The full list of rules applied, and every assumption and simplification, is in the "How it's calculated" section at the bottom of the page.
 
-Paychecks pay FICA (7.65%, with Social Security tax stopping at the taxable maximum) plus your income tax rate on pay minus pre-tax deferrals. Saved % of pay counts as pre-tax in proportion to the pre-tax share.
+Paychecks deduct FICA, personal savings and [required WRS employee contributions](https://etf.wi.gov/benefits/wrs-contribution-rates) of 7.2% in 2026 and 7.25% in 2027, held constant thereafter. Income tax applies after pre-tax deductions. The money purchase projection rate is separate from the employee payroll rate.
+
+Social Security retirement payments require 40 credits. Annual credits are assigned from the first quarter. Earnings can raise payments the following January. A person without 40 credits can still qualify on the other record. The Social Security tile uses the first spousal supplement year when applicable. Check the annual rows for changes. Early survivor reductions precede the retirement benefit limit. For death before age 62, the model uses ordinary death-year indexing and omits alternative widow indexing.
 
 Main things not modeled:
 - **Social Security:** the earnings test, children's benefits.
 - **WRS:** the Variable fund, sick leave conversion credits.
-- **Taxes and costs:** detailed tax brackets, required minimum distributions, Medicare premiums.
+- **Taxes and costs:** detailed tax brackets, Medicare premiums.
 
 It's a planning tool, not advice. Confirm with ETF's benefit estimate and your SSA Statement before deciding.
 
 ## How it's validated
 
-`tests/validate.mjs` checks the calculator against ETF's and SSA's own published numbers. Run `node tests/validate.mjs` (Node 18 or later, no installs). It runs 225 checks, and all pass. [`tests/validation.feature`](tests/validation.feature) describes every one of them in plain-language Gherkin (Given / When / Then) with the expected values and sources:
+`tests/validate.mjs` checks the calculator against ETF's and SSA's own published numbers. Run `node tests/validate.mjs` (Node 18 or later, no installs). See [the readable scenarios](tests/validation.feature) and [validation statement](VALIDATION.md) for published benchmarks, internal checks and limitations.
 
 | Area | Checked against | What's tested |
 | --- | --- | --- |
 | Social Security, worked example | [SSA maximum-benefit example](https://www.ssa.gov/oact/cola/examplemax.html) | AIME and starting benefit for a maximum earner retiring in January 2025, 2026 and 2027 at 62, 65, 66, 67 and 70 (all 30 match to the dollar) |
 | Social Security figures | [SSA wage index](https://www.ssa.gov/oact/cola/AWI.html), [bend points](https://www.ssa.gov/oact/cola/bendpoints.html), [2027 fact sheet](https://www.ssa.gov/cola/factsheets/2027.html) | Wage index values, 2025–2027 bend points, taxable maximums and the statutory formula, earnings per credit, the 2027 COLA |
-| Claiming ages | [SSA age reduction](https://www.ssa.gov/benefits/retirement/planner/agereduction.html), [survivor chart](https://www.ssa.gov/benefits/survivors/survivorchartred.html) | Full retirement age and survivor FRA by birth year; 70% at 62, 124% and 128% at 70; spouse 32.5% at 62; survivor 100% at FRA, the 82.5% floor, and $796 per $1,000 at 62 |
+| Claiming ages | [SSA age reduction](https://www.ssa.gov/benefits/retirement/planner/agereduction.html), [survivor chart](https://www.ssa.gov/benefits/survivors/survivorchartred.html) | Full retirement age and survivor FRA by birth year; 70% at 62, 124% and 128% at 70; spouse 32.5% at 62; survivor 100% at FRA, the early-worker limit at survivor FRA, and $796 per $1,000 at 62 |
 | WRS formula | [ETF ET-4107](https://etf.wi.gov/publications/et4107) sample | Final average earnings $2,500, 25 years, age 59 → factor .952 → $971.64; J&S 100% factor .871 → $896.03 |
 | WRS age reduction | ET-4107 chart | All 77 printed cells (ages 55–65, 5–30 years of service) |
 | WRS rules | [ETF ET-8901](https://etf.wi.gov/publications/et8901) | 70% cap, protective 2.0% multiplier and 0.4%/month reduction, vesting rules |
-| Money purchase and additional contributions | ET-4107 sample; WRS 5% assumed rate | Age-55 factor .00538 → $158.82; a 120-month annuity certain |
+| Money purchase and additional contributions | ET-4107 and [ET-4117](https://etf.wi.gov/publications/et4117/download?inline=) | Age-55 factor .00538 → $158.82, all 14 annuity-certain factors, and all seven options for three age pairs |
 
 If ETF or SSA publishes new figures (each October for Social Security), update the tables at the top of the script in `index.html`, add the new published values to the tests, and run them again.
 

@@ -2,6 +2,20 @@
 
 What's changed in the WRS Retirement Calculator, newest first. ← [Back to the guide](guide.html)
 
+## Unreleased
+
+**Calculation corrections**
+
+- Salary and stop-year comparisons display a dash or “Unavailable” when a change in WRS-covered work requires a new ETF quote.
+- WRS now compares formula and money purchase after converting each option. The payment table identifies the winning method. Interest follows the start date, private employment no longer delays WRS, and Core floors, survivor increases, remaining guarantees and annuities certain use revised calculations.
+- Social Security now checks eligibility before paying an own benefit, updates earnings each January and applies the early survivor limit after the age reduction. Two-person plans explicitly assume the relationship requirements are met.
+- Overlapping paychecks deduct required WRS contributions. Each owner’s pre-tax savings now change over time. Excess required distributions are taxed and reinvested outside pre-tax accounts.
+- The maximum spending calculation expands its search as needed and reuses benefit schedules. The first retirement balance is labeled as a year-end amount.
+
+**Existing plans**
+
+Saved inputs still load. Review the new projections before relying on a previous result. A 2011 hire may need the starting month. When prompted, enter the net amount of any mandatory retirement lump sum or pre-retirement death payment under **One-time ETF payments**. The calculator withholds incomplete projections. See the [guide](guide.html) and [validation statement](VALIDATION.md).
+
 ## 5.1 — December 18, 2026
 
 **Added**
