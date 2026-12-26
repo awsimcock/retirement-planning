@@ -1,9 +1,9 @@
 # language: en
 # Validation tests for the WRS Retirement Calculator, written as Gherkin.
 #
-# This file documents every check in tests/validate.mjs in plain
+# This file documents the checks in tests/validate.mjs and tests/privacy.mjs in plain
 # language: what is set up, what is calculated, and the expected result it must
-# match. tests/validate.mjs is the runner; this file is the readable spec. When a
+# match. This file is the readable spec for both runners. When a
 # check is added or changed there, update the matching scenario here.
 #
 # Sources:
@@ -17,7 +17,7 @@
 #   ETF ET-8901 ............... WRS member handbook (caps, protective rules, vesting, minimum age)
 #   IRS ....................... Uniform Lifetime Table; SECURE 2.0; Notice 2026-66 (IR-2026-136)
 
-Feature: Retirement calculator matches published WRS, Social Security and IRS rules
+Feature: Retirement calculator follows published rules and protects saved plans
   As someone planning retirement
   I want the calculator's numbers to match ETF, SSA and IRS published examples
   So that I can trust its projections
@@ -602,3 +602,29 @@ Feature: Retirement calculator matches published WRS, Social Security and IRS ru
       And $10 million after tax at zero growth and inflation supports $500,000 for 20 years
       And different starting guesses agree, $499,999 lasts and $500,001 fails
       And missing retirement years, zero spending exposure and incomplete benefits return no maximum
+
+  Rule: Browser saving requires consent
+
+    Scenario: Open or delete an earlier copy
+      Then new inputs stay in memory and earlier records require review before adoption
+      And opting in restores edits on reload while deletion keeps the working plan open
+      And failure or another tab's change stops saving
+      And cancelling replacement or deletion preserves the stored copy
+
+    Scenario: Load and share only recognized inputs
+      Then earlier plans retain tax, WRS start, salary and earnings settings after migration
+      And disabled partner details and unknown fields are excluded from new saves
+      And invalid selections, malformed files and unsupported versions preserve the plan and saved copy
+      And valid plans awaiting a quote or vesting month remain editable
+
+  Rule: Protected files and external resources
+
+    Scenario: Save and open a protected scenario
+      Then repeated saves use fresh randomness and expose no inputs in the file header
+      And Web Crypto and an independent reader recover the Unicode scenario
+      And opening pauses browser saving without deleting the earlier copy
+      And wrong passwords, damaged data and invalid headers fail safely
+
+    Scenario: Limit third-party requests
+      Then PDF and Markdown scripts have integrity pins and anonymous CORS
+      And the pages use no remote fonts or host download bridge

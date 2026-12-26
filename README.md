@@ -6,7 +6,7 @@ It's an independent personal project, not an official tool of ETF, SSA or any em
 
 **Use it:** https://awsimcock.github.io/retirement-planning/ · **What's new:** [changelog](changelog.html)
 
-Nothing you type or import leaves your browser. There is no server, no tracking and no account.
+The calculator processes your inputs in your browser. It has no account system, analytics or server that receives your plan. **Save a scenario file before leaving or reloading.** Browser saving is optional and unencrypted. See **Saving and sharing** below for password protection and network requests.
 
 > **Not in WRS?** Untick "Earns a WRS pension" for each person and the calculator works as a plain Social Security and retirement savings planner. The WRS inputs and results drop out, and everything else works the same.
 
@@ -34,7 +34,7 @@ Nothing you type or import leaves your browser. There is no server, no tracking 
 
 The calculator has two tabs: **1 · Enter your information** (where it opens) and **2 · See your results**. A strip at the top of the information tab shows sustainable spending as you type, and "See your results →" at the bottom switches tabs. A link ending in `#results` opens straight to the results.
 
-1. **Clear the sample numbers.** "Save, load and share" is the first box, and it's always open. Press "Clear sample data" to start with blank amounts, "Reset to sample" to bring the examples back, or "Open scenario file" to load one you saved. Once you've entered your own numbers, both clear and reset ask for a second click so you don't lose them by accident.
+1. **Clear the sample numbers.** "Save, load and share" is the first box. If you see an earlier saved plan, choose "Open saved plan" to review it. Press "Clear sample data" to start with blank amounts, "Reset to sample" to bring the examples back, or "Open scenario file" to load one you saved. Once you've entered your own numbers, both clear and reset ask for a second click so you don't lose them by accident.
 1. **Choose one or two people.** Tick "Include a spouse or partner" to plan as a couple.
 2. **Enter the dates for each person.** Add the birth date and plan-to age, then the last year working (this year or later; if you've already retired, use this year and set its months worked to 0) and the Social Security claim age. The WRS pension starts after the last paid month marked WRS-covered unless you untick that and choose a later age.
 3. **Fill in the salary table.** Grey numbers are projections; type over any year. Set the months worked in the final year. Choose how each person saves: a **percent of pay**, a **set amount per year** (in today's dollars, rising with inflation), or the **IRS maximum each year**. The IRS maximum uses the 2026 and 2027 published limits for 401(k), 403(b) and governmental 457 plans, including age-50 and age 60–63 catch-ups, and rises with inflation after that. You can tick "Max two plans" for a 457 plus a 403(b) or 401(k). Employer match is a separate input, and the table's Saved column shows each year's total.
@@ -197,7 +197,7 @@ It's a planning tool, not advice. Confirm with ETF's benefit estimate and your S
 
 ## How it's validated
 
-`tests/validate.mjs` checks the calculator against ETF's and SSA's own published numbers. Run `node tests/validate.mjs` (Node 18 or later, no installs). See [the readable scenarios](tests/validation.feature) and [validation statement](VALIDATION.md) for published benchmarks, internal checks and limitations.
+`tests/validate.mjs` checks the calculator against ETF's and SSA's own published numbers. Run `node tests/validate.mjs` (Node 18 or later, no installs). Run `node --test tests/privacy.mjs` for storage and protected file tests. See [the readable scenarios](tests/validation.feature) and [validation statement](VALIDATION.md) for published benchmarks, internal checks and limitations.
 
 | Area | Checked against | What's tested |
 | --- | --- | --- |
@@ -213,18 +213,27 @@ If ETF or SSA publishes new figures (each October for Social Security), update t
 
 ## Saving and sharing
 
-- **Saving:** inputs are kept in your browser's local storage on that device.
-- **PDF report:** "Save PDF report," at the top of the results tab, builds a printable PDF of the current plan. It includes the headline results, both charts, warnings, every input (salary tables and earnings history too), and all the results tables down to the year-by-year detail. It contains your salaries and earnings, so share it with care.
-- **Scenario files:** under "Save, load and share," "Save scenario file" downloads everything, including both earnings records, as a `.json` file named with your names and the date. "Open scenario file" loads one back. Use files to keep several what-if versions, back up your inputs, or move them to another device. They contain salaries and earnings, so keep them private.
-- **Copy and paste:** "Copy or paste as text instead," inside "Save, load and share," does the same through text, for viewers that block downloads.
-- **Sharing:** send the link. Everyone who opens it starts with sample numbers and keeps their own data in their own browser.
+**For private use on a trusted device**, leave “Remember my information on this device” off. Select **Password-protect this file**, then **Save scenario file**. Use a unique passphrase of at least 12 characters and confirm it. Keep it somewhere safe. There is no password recovery. Check that your browser downloaded the file before closing the page.
+
+- **Open scenario file** reads earlier JSON files as well as password-protected ones. Opening a protected file pauses browser saving and selects protection for the next download. Enter a password each time you save a protected file. To update your plan, save a new file. Older calculators cannot open protected files. If an import fails, review the file version, dates and selections. The calculator checks the plan before replacing your inputs or browser copy. Plans awaiting a required ETF amount or vesting month can still be opened and edited.
+- **Remember my information on this device** saves changes automatically in this browser and restores them next time. Anyone with access to this browser profile may be able to read them. Other pages on the same web origin can also access this storage. Use this option only on a private device. If saving fails, download a file before leaving.
+- **Earlier browser copies** stay on the device until you replace or delete them. To keep working with a plan saved before this update, choose **Open saved plan**, review it and opt in to Remember if desired. To keep only a protected file, download and verify it, then choose **Delete saved information**. Turning off Remember also asks to delete the browser copy. The plan stays open in the tab. Clearing sample amounts does not delete a saved plan.
+- **One-person plans** omit the disabled partner’s details from new browser saves, files and copied text. Re-enable the partner before saving if you want to keep both records. A partner disabled in this tab can be restored here until you reload or replace the plan.
+- **Unprotected JSON, copied text and PDF reports** can contain names, salaries, balances and earnings histories in plain text. Protecting a file does not encrypt existing downloads, the clipboard or browser storage. Share the calculator link to share the tool without including your inputs.
+
+### Network requests and limitations
+
+[GitHub Pages logs visitor IP addresses](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages). Saving a PDF loads two scripts from jsDelivr. The guide and changelog load a Markdown reader from jsDelivr. These services can receive request information such as an IP address. The calculator does not include plan inputs in those requests.
+
+A password protects the contents of the downloaded scenario while it is closed. Use a trusted browser, device and copy of the calculator. Software running on your device or altered page code could read an open plan. Browsers may retain form or session data independently of the calculator. For offline calculations, open a trusted copy of `index.html` in a modern browser. File protection requires Web Crypto in a secure context. PDF generation needs the external scripts.
 
 ## Development
 
 There is no build step. GitHub Pages serves the `main` branch root.
 
-- `index.html` is the calculator: one self-contained file. Its only outside dependencies are Google Fonts and, loaded only when you save a PDF, jsPDF 2.5.2 and jsPDF-AutoTable 3.8.4 from jsDelivr.
+- `index.html` is the calculator: one file with system fonts and native Web Crypto. Only PDF generation loads jsPDF 2.5.2 and jsPDF-AutoTable 3.8.4 from jsDelivr. The two documentation pages use Marked 12.0.2. When changing a script version, verify the release and update the matching SHA-384 integrity hash. See the [protected file format and verification notes](VALIDATION.md#privacy-and-file-handling).
 - `guide.html` is this README shown as a web page, linked from the top of the calculator. It reads `README.md` when it loads, so editing the README updates the guide page too.
 - `changelog.html` shows `CHANGELOG.md` the same way.
 - `tests/validate.mjs` runs the calculator's engine straight from `index.html` against published ETF and SSA examples.
+- `tests/privacy.mjs` checks scenario handling, browser storage decisions, file encryption and external script settings.
 - `tests/validation.feature` is the readable spec for those checks, in Cucumber's Gherkin format. Update it when you add or change a check.

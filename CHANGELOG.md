@@ -12,6 +12,13 @@ What's changed in the WRS Retirement Calculator, newest first. ← [Back to the 
 - Overlapping paychecks deduct required WRS contributions. Each owner’s pre-tax savings now change over time. Excess required distributions are taxed and reinvested outside pre-tax accounts.
 - The maximum spending calculation expands its search as needed and reuses benefit schedules. The first retirement balance is labeled as a year-end amount.
 
+**Saving and privacy**
+
+- The calculator checks imported plans before replacing your inputs. Invalid options and unreadable scenarios leave the current plan and saved copy intact.
+- New plans stay in memory by default. Download a scenario before leaving, or opt into unencrypted browser saving. Earlier browser copies remain available through **Open saved plan**. You can delete the saved copy without losing the plan in your open tab.
+- Scenario files can be password-protected. Opening a protected file pauses browser saving. Passwords cannot be recovered. PDFs, clipboard copies and browser storage remain unencrypted.
+- New saves omit disabled partners. File names omit household names. Downloads use standard browser controls. The calculator uses system fonts and verifies the external PDF and Markdown scripts before running them.
+
 **Existing plans**
 
 Saved inputs still load. Review the new projections before relying on a previous result. A 2011 hire may need the starting month. When prompted, enter the net amount of any mandatory retirement lump sum or pre-retirement death payment under **One-time ETF payments**. The calculator withholds incomplete projections. See the [guide](guide.html) and [validation statement](VALIDATION.md).

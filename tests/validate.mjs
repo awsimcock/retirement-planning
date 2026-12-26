@@ -9,9 +9,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const html = readFileSync(join(here, '..', 'index.html'), 'utf8');
 const start = html.indexOf('const AWI'), end = html.indexOf('/* ---------- formatting');
 if (start < 0 || end < 0) throw new Error('engine markers not found in index.html');
-let code = html.slice(start, end)
-  .replace(/try\{S=JSON\.parse\(localStorage\.getItem\(KEY\)\|\|'null'\)\}catch\(e\)\{S=null\}/, 'S=null;')
-  .replace(/function save\(\)\{[^}]*\}[^}]*\}\}/, 'function save(){}');
+const code = html.slice(start, end);
 const E = new Function(code + '\nreturn {wrsValue,lifeExp,annCost,surv,wrsPay,stepMul,defLimit,saveFor,ULT,ult,rmdAge,AWI,TM,COLA,OF,G60,G180,MPF,awi,tmax,qc,cola,fraM,sfraM,optFactor,lin,person,link,calc,sustainable,salRows,PA,PB,HD,ssOwn,ssSp,ssSurv};')();
 
 let pass = 0, fail = 0; const fails = [];
